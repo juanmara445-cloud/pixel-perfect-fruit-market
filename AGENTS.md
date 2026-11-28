@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Shop implementation
+- Keep shop data and pure cart calculations in a browser-safe module so prices, quantities, and WhatsApp messages share one source of truth.
+- Keep the uploaded shop design in global semantic tokens and Button variants so all controls use the same palette and styling.
+- Keep cart state in memory only; WhatsApp is the external order handoff, not an in-app order storage service.
