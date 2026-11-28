@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Minus, Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import logoAsset from "@/assets/logo-frutas-de-mi-pueblo.png.asset.json";
 import { business, cartTotal, changeQuantity, formatMoney, formatQuantity, openingStatus, orderMessage, whatsapp, type Cart } from "@/lib/shop";
 
 export const Route = createFileRoute("/")({
@@ -46,7 +47,7 @@ function Index() {
   return <>
     <div className="wrap">
       <header>
-        <a className="brand" href="#">{business.nombre}</a>
+        <a className="brand" href="#" aria-label={business.nombre}><img className="brand-logo" src={logoAsset.url} alt={business.nombre} width={1516} height={993} /></a>
         <Button variant="shop" asChild><a href={contact} target="_blank" rel="noopener noreferrer">Contáctanos</a></Button>
       </header>
       <main>

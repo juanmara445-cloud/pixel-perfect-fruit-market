@@ -59,7 +59,8 @@ h1,h2,h3{font-family:"Bricolage Grotesque",Georgia,sans-serif;line-height:1.05;m
 :focus-visible{outline:3px solid var(--secondary);outline-offset:3px}
 .wrap{max-width:1040px;margin:0 auto;padding:0 20px}
 header{display:flex;justify-content:space-between;align-items:center;padding:18px 0;gap:12px}
-.brand{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:1.15rem;text-decoration:none}
+.brand{display:inline-flex;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:18px;padding:6px 14px}
+.brand-logo{height:58px;width:auto;display:block}
 
 
 .hero{padding:36px 0 56px}
@@ -117,5 +118,5 @@ body{padding-bottom:84px}
 .cart-head h2 {padding-right:10px;}
 .contact-map {margin-top:14px!important;}
 @media(max-width:760px){.hero h1{font-size:4.4rem} section h2{font-size:2.3rem}}
-@media(max-width:480px){.hero h1{font-size:2.8rem}.hero{padding-top:26px}.brand{max-width:150px}.shop-button{padding:12px 16px}section h2{font-size:1.9rem}.bar-info{font-size:.9rem}.cart-panel{max-height:90dvh}}
+@media(max-width:480px){.hero h1{font-size:2.8rem}.hero{padding-top:26px}.brand-logo{height:40px}.shop-button{padding:12px 16px}section h2{font-size:1.9rem}.bar-info{font-size:.9rem}.cart-panel{max-height:90dvh}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
