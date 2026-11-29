@@ -1,150 +1,117 @@
+/* ===== DATOS DEL NEGOCIO ===== */
 export const business = {
-  "nombre": "Frutas de mi pueblo",
-  "direccion": "Calle Basses, 3",
-  "telefono": "643400559",
-  "prefijoWhatsApp": "34",
-  "horario": [
-    {
-      "dias": "Lunes a sábado",
-      "texto": "9:00 a 21:00"
-    },
-    {
-      "dias": "Domingos",
-      "texto": "9:00 a 15:00"
-    }
-  ],
-  "ofertas": [
-    {
-      "e": "🍓",
-      "nombre": "Fresas",
-      "desc": "Bandeja de 500 g, recién llegadas",
-      "precio": "3,00 €/kg",
-      "antes": "4,00 €/kg",
-      "etiqueta": "Solo hoy"
-    },
-    {
-      "e": "🍊",
-      "nombre": "Saco de naranjas (5 kg)",
-      "desc": "Perfectas para zumo",
-      "precio": "7,00 €",
-      "antes": "9,00 €",
-      "etiqueta": "Oferta"
-    },
-    {
-      "e": "🍌",
-      "nombre": "Plátanos",
-      "desc": "De Canarias, en su punto",
-      "precio": "1,60 €/kg",
-      "antes": "2,10 €/kg",
-      "etiqueta": "Oferta"
-    }
-  ],
-  "horasApertura": {
-    "0": [
-      9,
-      15
-    ],
-    "1": [
-      9,
-      21
-    ],
-    "2": [
-      9,
-      21
-    ],
-    "3": [
-      9,
-      21
-    ],
-    "4": [
-      9,
-      21
-    ],
-    "5": [
-      9,
-      21
-    ],
-    "6": [
-      9,
-      21
-    ]
+  nombre: "Frutas de mi pueblo",
+  direccion: "Calle Basses, 3",
+  telefono: "643400559",
+  email: "[correo de contacto por completar]",
+  titular: "Frutas de mi pueblo ([nombre fiscal y NIF por completar])",
+  redes: {
+    instagram: "https://www.instagram.com/",
+    facebook: "https://www.facebook.com/",
+    youtube: "https://www.youtube.com/",
+    x: "https://x.com/",
   },
-  "productos": [
-    {
-      "e": "🍊",
-      "nombre": "Naranjas de mesa",
-      "desc": "Dulces y jugosas",
-      "precio": "1,80 €/kg"
-    },
-    {
-      "e": "🍎",
-      "nombre": "Manzanas",
-      "desc": "Crujientes, de cultivo local",
-      "precio": "2,20 €/kg"
-    },
-    {
-      "e": "🍐",
-      "nombre": "Peras",
-      "desc": "Maduras y en su punto",
-      "precio": "2,40 €/kg"
-    },
-    {
-      "e": "🍌",
-      "nombre": "Plátanos",
-      "desc": "De Canarias",
-      "precio": "2,10 €/kg"
-    },
-    {
-      "e": "🍇",
-      "nombre": "Uvas",
-      "desc": "Sin pepitas",
-      "precio": "3,50 €/kg"
-    },
-    {
-      "e": "🍓",
-      "nombre": "Fresas",
-      "desc": "Recién llegadas",
-      "precio": "4,00 €/kg"
-    },
-    {
-      "e": "🍅",
-      "nombre": "Tomates de la huerta",
-      "desc": "Con sabor de verdad",
-      "precio": "2,90 €/kg"
-    },
-    {
-      "e": "🥕",
-      "nombre": "Zanahorias",
-      "desc": "Para guisos y zumos",
-      "precio": "1,20 €/kg"
-    }
-  ]
+  prefijoWhatsApp: "34",
+  horario: [
+    { dias: "Lunes a sábado", texto: "9:00 a 21:00" },
+    { dias: "Domingos", texto: "9:00 a 15:00" },
+  ],
+  ofertas: [
+    { e: "🍓", nombre: "Fresas", desc: "Bandeja de 500 g, recién llegadas", precio: "3,00 €/kg", antes: "4,00 €/kg", etiqueta: "Solo hoy" },
+    { e: "🍊", nombre: "Saco de naranjas (5 kg)", desc: "Perfectas para zumo", precio: "7,00 €", antes: "9,00 €", etiqueta: "Oferta" },
+    { e: "🍌", nombre: "Plátanos", desc: "De Canarias, en su punto", precio: "1,60 €/kg", antes: "2,10 €/kg", etiqueta: "Oferta" },
+  ],
+  /* abre/cierra en horas; 0 = domingo */
+  horasApertura: { 0: [9, 15], 1: [9, 21], 2: [9, 21], 3: [9, 21], 4: [9, 21], 5: [9, 21], 6: [9, 21] } as Record<number, readonly [number, number]>,
+  productos: [
+    { e: "🍊", nombre: "Naranjas de mesa", desc: "Dulces y jugosas", precio: "1,80 €/kg", tags: "fruta cítrico zumo" },
+    { e: "🍎", nombre: "Manzanas", desc: "Crujientes, de cultivo local", precio: "2,20 €/kg", tags: "fruta" },
+    { e: "🍐", nombre: "Peras", desc: "Maduras y en su punto", precio: "2,40 €/kg", tags: "fruta" },
+    { e: "🍌", nombre: "Plátanos", desc: "De Canarias", precio: "2,10 €/kg", tags: "fruta banana" },
+    { e: "🍇", nombre: "Uvas", desc: "Sin pepitas", precio: "3,50 €/kg", tags: "fruta" },
+    { e: "🍓", nombre: "Fresas", desc: "Recién llegadas", precio: "4,00 €/kg", tags: "fruta berries" },
+    { e: "🍅", nombre: "Tomates de la huerta", desc: "Con sabor de verdad", precio: "2,90 €/kg", tags: "verdura hortaliza ensalada" },
+    { e: "🥕", nombre: "Zanahorias", desc: "Para guisos y zumos", precio: "1,20 €/kg", tags: "verdura hortaliza" },
+    { e: "🍋", nombre: "Limones", desc: "Ideales para aliñar y cocinar", precio: "2,50 €/kg", tags: "fruta cítrico" },
+    { e: "🥝", nombre: "Kiwis", desc: "Ricos en vitamina C", precio: "3,20 €/kg", tags: "fruta" },
+    { e: "🍑", nombre: "Melocotones", desc: "Maduros y aromáticos", precio: "3,00 €/kg", tags: "fruta verano durazno" },
+    { e: "🍒", nombre: "Cerezas", desc: "De temporada, muy dulces", precio: "7,50 €/kg", tags: "fruta verano" },
+    { e: "🥑", nombre: "Aguacates", desc: "Listos para comer", precio: "4,50 €/kg", tags: "fruta palta" },
+    { e: "🥔", nombre: "Patatas", desc: "Para freír, cocer o asar", precio: "1,00 €/kg", tags: "verdura hortaliza papas" },
+    { e: "🧅", nombre: "Cebollas", desc: "Dulces, de la zona", precio: "1,10 €/kg", tags: "verdura hortaliza" },
+    { e: "🥒", nombre: "Pepinos", desc: "Frescos para ensalada", precio: "1,90 €/kg", tags: "verdura hortaliza ensalada" },
+  ],
 } as const;
+
 export type Cart = Record<number, number>;
-export const formatQuantity = (quantity: number) => String(quantity).replace('.', ',');
-export const formatMoney = (amount: number) => amount.toFixed(2).replace('.', ',') + ' €';
-export function changeQuantity(quantity: number, direction: number) {
-  return Math.max(0, Math.round((quantity + direction * 0.5) * 10) / 10);
+export const phoneDisplay = business.telefono.replace(/(\d{3})(\d{3})(\d{3})/, "$1 $2 $3");
+export const formatQuantity = (q: number) => String(q).replace(".", ",");
+export const formatMoney = (n: number) => n.toFixed(2).replace(".", ",") + " €";
+export function changeQuantity(q: number, d: number) {
+  return Math.max(0, Math.round((q + d * 0.5) * 10) / 10);
 }
 export function cartTotal(cart: Cart) {
-  return business.productos.reduce((total, product, index) => total + (cart[index] ?? 0) * parseFloat(product.precio.replace(',', '.')), 0);
+  return business.productos.reduce((t, p, i) => t + (cart[i] ?? 0) * parseFloat(p.precio.replace(",", ".")), 0);
 }
 export function openingStatus(date: Date) {
-  const day = date.getDay();
-  const closing = day === 0 ? 15 : 21;
-  const hour = date.getHours() + date.getMinutes() / 60;
-  return { open: hour >= 9 && hour < closing, closing };
+  const [opens, closing] = business.horasApertura[date.getDay()];
+  const h = date.getHours() + date.getMinutes() / 60;
+  return { open: h >= opens && h < closing, closing };
 }
 export function whatsapp(message: string) {
-  return 'https://wa.me/' + business.prefijoWhatsApp + business.telefono + '?text=' + encodeURIComponent(message);
+  return "https://wa.me/" + business.prefijoWhatsApp + business.telefono + "?text=" + encodeURIComponent(message);
 }
-export function orderMessage(cart: Cart, name: string, delivery: string) {
-  const lines = business.productos.flatMap((product, index) => {
-    const quantity = cart[index] ?? 0;
-    return quantity > 0 ? ['- ' + product.nombre + ': ' + formatQuantity(quantity) + ' kg'] : [];
-  });
-  let message = 'Hola, quiero hacer este pedido en ' + business.nombre + ':\n' + lines.join('\n') + '\nTotal aproximado: ' + formatMoney(cartTotal(cart));
-  if (name.trim()) message += '\nNombre: ' + name.trim();
-  message += '\nEntrega: ' + delivery;
-  return message + (delivery === 'Envío a domicilio' ? '\nOs paso la dirección por aquí. ¿Me confirmáis disponibilidad?' : '\n¿Me confirmáis disponibilidad y hora de recogida?');
+
+/* Buscador */
+const norm = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+export const searchWords = (t: string) => norm(t).split(/\s+/).filter(Boolean).map(w => (w.length > 3 ? w.replace(/(es|s)$/, "") : w));
+export function matches(words: string[], item: { nombre: string; desc: string; tags?: string }) {
+  const h = norm(item.nombre + " " + item.desc + " " + (item.tags ?? ""));
+  return words.every(w => h.includes(w));
 }
+
+/* Carrito: validación y mensaje */
+export type OrderForm = { nombre: string; tipo: string; empresa: string; cif: string; entrega: string; dir: string; pago: string };
+export type Field = keyof OrderForm;
+export const cleanCif = (cif: string) => cif.toUpperCase().replace(/[\s-]/g, "");
+export function validateOrder(f: OrderForm) {
+  const faltan: string[] = [], avisos: string[] = [], invalid: Field[] = [];
+  const v = (k: Field) => f[k].trim();
+  const req = (k: Field, label: string, visible = true) => {
+    const ok = !visible || v(k) !== "";
+    if (!ok) { faltan.push(label); invalid.push(k); }
+    return ok;
+  };
+  req("nombre", "Tu nombre");
+  req("tipo", "Tipo de cliente (particular o empresa)");
+  const emp = v("tipo") === "Empresa";
+  req("empresa", "Nombre de la empresa", emp);
+  const hayCif = req("cif", "CIF", emp);
+  if (emp && hayCif && !/^([ABCDEFGHJNPQRSUVW]\d{7}[0-9A-J]|\d{8}[A-Z]|[XYZ]\d{7}[A-Z])$/.test(cleanCif(v("cif")))) {
+    invalid.push("cif");
+    avisos.push("El CIF no parece válido (ejemplo: B12345678).");
+  }
+  req("entrega", "Entrega (recoger o envío a domicilio)");
+  const dom = v("entrega") === "Envío a domicilio";
+  req("dir", "Dirección de entrega", dom);
+  req("pago", "Forma de pago");
+  const error = faltan.length || avisos.length
+    ? (faltan.length ? ["Falta rellenar: " + faltan.join(", ") + "."] : []).concat(avisos).join(" ")
+    : "";
+  return { error, invalid, emp, dom };
+}
+export function orderMessage(cart: Cart, f: OrderForm) {
+  const { emp, dom } = validateOrder(f);
+  const lines = business.productos.flatMap((p, i) => ((cart[i] ?? 0) > 0 ? ["- " + p.nombre + ": " + formatQuantity(cart[i]) + " kg"] : []));
+  const v = (k: Field) => f[k].trim();
+  let m = "Hola, quiero hacer este pedido en " + business.nombre + ":\n" + lines.join("\n") + "\nTotal aproximado: " + formatMoney(cartTotal(cart));
+  m += "\nCliente: " + v("nombre");
+  m += emp ? "\nTipo: Empresa\nEmpresa: " + v("empresa") + "\nCIF: " + cleanCif(v("cif")) : "\nTipo: Particular";
+  m += "\nEntrega: " + v("entrega");
+  if (dom) m += "\nDirección: " + v("dir");
+  m += "\nPago: " + v("pago");
+  if (v("pago").startsWith("Bizum")) m += "\nCuando esté preparado, envíame la solicitud de Bizum por el importe exacto.";
+  m += dom ? "\n¿Me confirmáis disponibilidad y hora de entrega?" : "\n¿Me confirmáis disponibilidad y hora de recogida?";
+  return m;
+}
+export const validEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e.trim());

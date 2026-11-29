@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import * as Dialog from "@radix-ui/react-dialog";
-import { Minus, Plus, Trash2, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import logoAsset from "@/assets/logo-frutas-de-mi-pueblo.png.asset.json";
-import { business, cartTotal, changeQuantity, formatMoney, formatQuantity, openingStatus, orderMessage, whatsapp, type Cart } from "@/lib/shop";
+import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
+import logoAsset from "@/assets/logo-frutas-de-mi-pueblo.webp.asset.json";
+import {
+  business, cartTotal, changeQuantity, formatMoney, formatQuantity, matches, openingStatus, orderMessage,
+  phoneDisplay, searchWords, validEmail, validateOrder, whatsapp, type Cart, type Field, type OrderForm,
+} from "@/lib/shop";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
@@ -13,93 +13,234 @@ export const Route = createFileRoute("/")({
     { property: "og:title", content: "Frutas de mi pueblo · Frutería" },
     { property: "og:description", content: "Productos de temporada, ofertas del día y pedidos por WhatsApp en tu frutería de pueblo." },
     { property: "og:type", content: "website" },
-    { name: "twitter:card", content: "summary_large_image" },
   ] }),
   component: Index,
 });
 
-function Quantity({ name, quantity, onChange }: { name: string; quantity: number; onChange: (direction: number) => void }) {
-  return <div className="qty">
-    <Button variant="quantity" aria-label={`Quitar medio kilo de ${name}`} onClick={() => onChange(-1)}><Minus /></Button>
-    <span className="q" aria-live="polite">{formatQuantity(quantity)} kg</span>
-    <Button variant="quantity" aria-label={`Añadir medio kilo de ${name}`} onClick={() => onChange(1)}><Plus /></Button>
-  </div>;
+const redesNombres = { instagram: "Instagram", facebook: "Facebook", youtube: "YouTube", x: "X (Twitter)" } as const;
+const redesIconos = {
+  instagram: <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" /></svg>,
+  facebook: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v4h3v7h4v-7h3l1-4h-4V8a1 1 0 0 1 1-1h3V3h-3a5 5 0 0 0-5 5v2H7" /></svg>,
+  youtube: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z" /><path d="M10 9l5 3-5 3z" /></svg>,
+  x: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l11.733 16H20L8.267 4z" /><path d="M4 20l6.768-6.768m2.46-2.46L20 4" /></svg>,
+};
+const emptyForm: OrderForm = { nombre: "", tipo: "", empresa: "", cif: "", entrega: "", dir: "", pago: "" };
+const contact = whatsapp("Hola, quiero hacer un pedido en " + business.nombre);
+const mapa = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(business.nombre + ", " + business.direccion);
+
+function Qty({ i, q, onChange }: { i: number; q: number; onChange: (i: number, d: number) => void }) {
+  const n = business.productos[i].nombre;
+  return <>
+    <button type="button" aria-label={`Quitar medio kilo de ${n}`} onClick={() => onChange(i, -1)}>−</button>
+    <span className="q" aria-live="polite">{formatQuantity(q)} kg</span>
+    <button type="button" aria-label={`Añadir medio kilo de ${n}`} onClick={() => onChange(i, 1)}>+</button>
+  </>;
 }
 
 function Index() {
   const [now, setNow] = useState<Date | null>(null);
   const [cart, setCart] = useState<Cart>({});
   const [cartOpen, setCartOpen] = useState(false);
-  const [name, setName] = useState("");
-  const [delivery, setDelivery] = useState("Recoger en tienda");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [form, setForm] = useState<OrderForm>(emptyForm);
+  const [invalid, setInvalid] = useState<Field[]>([]);
+  const [cartErr, setCartErr] = useState("");
+  const [email, setEmail] = useState("");
+  const [consent, setConsent] = useState(false);
+  const [subMsg, setSubMsg] = useState<{ text: string; ok: boolean } | null>(null);
+  const menuRef = useRef<HTMLElement>(null);
+  const privRef = useRef<HTMLDetailsElement>(null);
+  const cartRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     setNow(new Date());
-    const timer = setInterval(() => setNow(new Date()), 60000);
-    return () => clearInterval(timer);
+    const t = setInterval(() => setNow(new Date()), 60000);
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setCartOpen(false); setMenuOpen(false); } };
+    const onClick = (e: globalThis.MouseEvent) => { if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false); };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("click", onClick);
+    return () => { clearInterval(t); document.removeEventListener("keydown", onKey); document.removeEventListener("click", onClick); };
   }, []);
+
+  const words = searchWords(query.trim());
+  const searching = words.length > 0;
+  useEffect(() => { document.body.classList.toggle("buscando", searching); }, [searching]);
+
   const status = now ? openingStatus(now) : null;
-  const items = business.productos.flatMap((product, index) => (cart[index] ?? 0) > 0 ? [{ product, index, quantity: cart[index] ?? 0 }] : []);
+  const items = business.productos.flatMap((p, i) => ((cart[i] ?? 0) > 0 ? [{ p, i, q: cart[i] }] : []));
   const total = formatMoney(cartTotal(cart));
-  const contact = whatsapp("Hola, quiero hacer un pedido en " + business.nombre);
-  function update(index: number, direction: number) {
-    setCart(current => ({ ...current, [index]: changeQuantity(current[index] ?? 0, direction) }));
+  const offerHits = business.ofertas.map(o => !searching || matches(words, o));
+  const prodHits = business.productos.map(p => !searching || matches(words, p));
+  const noResults = searching && !offerHits.some(Boolean) && !prodHits.some(Boolean);
+
+  useEffect(() => { if (items.length === 0) setCartOpen(false); }, [items.length]);
+
+  function update(i: number, d: number) {
+    setCart(c => ({ ...c, [i]: d === 0 ? 0 : changeQuantity(c[i] ?? 0, d) }));
   }
+  function setField(k: Field, value: string) {
+    setForm(f => ({ ...f, [k]: value }));
+    setInvalid(list => list.filter(x => x !== k));
+  }
+  const cls = (k: Field) => (invalid.includes(k) ? "falta" : undefined);
+
+  function send(e: MouseEvent<HTMLAnchorElement>) {
+    const v = validateOrder(form);
+    setInvalid(v.invalid);
+    if (v.error) {
+      e.preventDefault();
+      setCartErr(v.error);
+      const first = v.invalid[0];
+      if (first) cartRef.current?.querySelector<HTMLElement>(`#c-${first}`)?.focus();
+      return;
+    }
+    setCartErr("");
+    e.currentTarget.href = whatsapp(orderMessage(cart, form));
+  }
+
+  function subscribe(e: FormEvent) {
+    e.preventDefault();
+    if (!validEmail(email)) return setSubMsg({ text: "Escribe un correo electrónico válido.", ok: false });
+    if (!consent) return setSubMsg({ text: "Para suscribirte, acepta la política de privacidad.", ok: false });
+    setSubMsg({ text: "¡Gracias! Esto es una demostración: el correo todavía no se guarda en ningún sitio.", ok: true });
+    setEmail(""); setConsent(false);
+  }
+
+  function menuGo(e: MouseEvent<HTMLAnchorElement>, id: string) {
+    e.preventDefault();
+    setMenuOpen(false);
+    setQuery("");
+    requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }));
+  }
+
   return <>
     <div className="wrap">
       <header>
-        <a className="brand" href="#" aria-label={business.nombre}><img className="brand-logo" src={logoAsset.url} alt={business.nombre} width={1516} height={993} /></a>
-        <Button variant="shop" asChild><a href={contact} target="_blank" rel="noopener noreferrer">Contáctanos</a></Button>
-      </header>
-      <main>
-        <div className="hero">
-          <div className={`status ${status ? status.open ? "open" : "closed" : ""}`} role="status"><span className="dot" /><span>{status ? status.open ? `Abierto ahora · cerramos a las ${status.closing}:00` : "Cerrado ahora" : "Comprobando horario…"}</span></div>
-          <h1>{business.nombre}</h1>
-          <p>Fruta y verdura de temporada, elegida cada mañana. Pásate por la tienda o haz tu pedido por WhatsApp y te lo dejamos preparado.</p>
-          <div className="cta">
-            <Button variant="shop" asChild><a href={contact} target="_blank" rel="noopener noreferrer">Hacer un pedido</a></Button>
-            <Button variant="shopOffer" asChild><a href="#ofertas">Ofertas del día</a></Button>
-            <Button variant="shopOutline" asChild><a href="#productos">Ver productos</a></Button>
-          </div>
+        <button type="button" className="menu-btn" aria-label={menuOpen ? "Cerrar menú" : "Abrir menú"} aria-expanded={menuOpen} aria-controls="menu" onClick={e => { e.nativeEvent.stopImmediatePropagation(); setMenuOpen(o => !o); }}>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        </button>
+        <nav className="menu" id="menu" aria-label="Menú principal" hidden={!menuOpen} ref={menuRef}>
+          <a href="#productos" onClick={e => menuGo(e, "productos")}>De temporada</a>
+          <a href="#ofertas" onClick={e => menuGo(e, "ofertas")}>Ofertas</a>
+          <a href="#suscripcion" onClick={e => menuGo(e, "suscripcion")}>Suscripciones</a>
+        </nav>
+        <div className="search">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+          <input id="buscar" type="search" placeholder="Buscar productos…" aria-label="Buscar productos" autoComplete="off" value={query} onChange={e => setQuery(e.target.value)} />
         </div>
-        <section id="ofertas">
+        <a className="btn" href={contact}>Contáctanos</a>
+      </header>
+
+      <main>
+        <div className="hero hero-grid">
+          <div>
+            <div className={`status ${status ? (status.open ? "open" : "closed") : ""}`}><span className="dot" /><span>{status ? (status.open ? `Abierto ahora · cerramos a las ${status.closing}:00` : "Cerrado ahora") : "Comprobando horario…"}</span></div>
+            <h1>{business.nombre}</h1>
+            <p>Fruta y verdura de temporada, elegida cada mañana. Pásate por la tienda o haz tu pedido por WhatsApp y te lo dejamos preparado.</p>
+            <div className="cta">
+              <a className="btn" href={contact}>Hacer un pedido</a>
+              <a className="btn hot" href="#ofertas">Ofertas del día</a>
+              <a className="btn alt" href="#productos">Ver productos</a>
+            </div>
+          </div>
+          <div className="logo-card"><img src={logoAsset.url} width={1200} height={800} alt="Logotipo de Frutas de mi pueblo: fruta fresca, una ermita y un cartel de madera" /></div>
+        </div>
+
+        <section id="ofertas" hidden={searching && !offerHits.some(Boolean)}>
           <h2>Ofertas del día</h2>
-          <p className="sub">Válidas solo hoy, {now?.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" }) ?? "…"}, o hasta fin de existencias.</p>
-          <div className="grid">{business.ofertas.map(offer => <article className="prod" key={offer.nombre}>
-            <span className="tag">{offer.etiqueta}</span><div className="e" aria-hidden="true">{offer.e}</div>
-            <h3>{offer.nombre}</h3><p>{offer.desc}</p>
-            <span className="price">{offer.precio} <s className="old">{offer.antes}</s></span>
-            <div className="qty"><Button variant="shop" asChild><a href={whatsapp(`Hola, quiero aprovechar la oferta de hoy: ${offer.nombre} (${offer.precio}) en ${business.nombre}`)} target="_blank" rel="noopener noreferrer">Pedir esta oferta</a></Button></div>
+          <p className="sub">Válidas solo hoy, <span>{now?.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" }) ?? ""}</span>, o hasta fin de existencias.</p>
+          <div className="grid">{business.ofertas.map((o, i) => <article className="prod" key={o.nombre} hidden={!offerHits[i]}>
+            <span className="tag">{o.etiqueta}</span><div className="e" aria-hidden="true">{o.e}</div><h3>{o.nombre}</h3><p>{o.desc}</p>
+            <span className="price">{o.precio} <s className="old">{o.antes}</s></span>
+            <div className="qty"><a className="btn" href={whatsapp("Hola, quiero aprovechar la oferta de hoy: " + o.nombre + " (" + o.precio + ") en " + business.nombre)} target="_blank" rel="noopener">Pedir esta oferta</a></div>
           </article>)}</div>
         </section>
+
         <section id="productos">
           <h2>Productos de temporada</h2>
           <p className="sub">Precios orientativos por kilo. Pregúntanos por la disponibilidad del día.</p>
-          <div className="grid">{business.productos.map((product, index) => <article className={`prod ${(cart[index] ?? 0) > 0 ? "sel" : ""}`} key={product.nombre}>
-            <div className="e" aria-hidden="true">{product.e}</div><h3>{product.nombre}</h3><p>{product.desc}</p><span className="price">{product.precio}</span>
-            <Quantity name={product.nombre} quantity={cart[index] ?? 0} onChange={direction => update(index, direction)} />
+          <div className="grid">{business.productos.map((p, i) => <article className={`prod${(cart[i] ?? 0) > 0 ? " sel" : ""}`} key={p.nombre} hidden={!prodHits[i]}>
+            <div className="e" aria-hidden="true">{p.e}</div><h3>{p.nombre}</h3><p>{p.desc}</p><span className="price">{p.precio}</span>
+            <div className="qty"><Qty i={i} q={cart[i] ?? 0} onChange={update} /></div>
           </article>)}</div>
+          <p className="sub" hidden={!noResults}>No encontramos ese producto. <a href={whatsapp("Hola, ¿tenéis " + query.trim() + "?")} target="_blank" rel="noopener">Pregúntanos por WhatsApp</a>, quizá lo tengamos.</p>
         </section>
+
         <section id="horario">
-          <h2>Horario y ubicación</h2><p className="sub">Estamos en el centro del pueblo, fáciles de encontrar.</p>
+          <h2>Horario y ubicación</h2>
+          <p className="sub">Estamos en el centro del pueblo, fáciles de encontrar.</p>
           <div className="hours">
-            <div className="card"><h3>Horario</h3>{business.horario.map(hours => <p key={hours.dias}><strong>{hours.dias}:</strong> {hours.texto}</p>)}<p className="today">{status ? status.open ? `Hoy estamos abiertos hasta las ${status.closing}:00.` : "Ahora mismo estamos cerrados." : ""}</p></div>
-            <div className="card"><h3>Dónde estamos</h3><p>{business.direccion}</p><p>Teléfono: <a href={`tel:+${business.prefijoWhatsApp}${business.telefono}`}>643 400 559</a></p><p className="contact-map"><Button variant="shopOutline" asChild><a href={"https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(business.nombre + ", " + business.direccion)} target="_blank" rel="noopener noreferrer">Cómo llegar</a></Button></p></div>
+            <div className="card"><h3>Horario</h3>{business.horario.map(h => <p key={h.dias}><strong>{h.dias}:</strong> {h.texto}</p>)}<p className="today">{status ? (status.open ? `Hoy estamos abiertos hasta las ${status.closing}:00.` : "Ahora mismo estamos cerrados.") : ""}</p></div>
+            <div className="card"><h3>Dónde estamos</h3><p>{business.direccion}</p><p>Teléfono: <a href={`tel:+${business.prefijoWhatsApp}${business.telefono}`}>{phoneDisplay}</a></p><p style={{ marginTop: 14 }}><a className="btn alt" href={mapa} target="_blank" rel="noopener">Cómo llegar</a></p></div>
           </div>
         </section>
+
+        <section id="redes">
+          <h2>Síguenos en redes</h2>
+          <p className="sub">Entérate de las novedades y las ofertas de cada día.</p>
+          <div className="redes">{(Object.keys(business.redes) as (keyof typeof business.redes)[]).map(k =>
+            <a key={k} className={`r-${k}`} href={business.redes[k]} target="_blank" rel="noopener" aria-label={redesNombres[k]} title={redesNombres[k]}>{redesIconos[k]}</a>)}</div>
+        </section>
+
+        <section id="suscripcion">
+          <h2>Recibe las ofertas del día</h2>
+          <p className="sub">Suscríbete con tu correo y te avisamos de las ofertas de la frutería. Puedes darte de baja cuando quieras.</p>
+          <form className="sub-form" noValidate onSubmit={subscribe}>
+            <div className="sub-row">
+              <label className="sr" htmlFor="sub-email">Correo electrónico</label>
+              <input id="sub-email" type="email" autoComplete="email" placeholder="tucorreo@ejemplo.com" required value={email} onChange={e => setEmail(e.target.value)} />
+              <button type="submit" className="btn">Suscribirme</button>
+            </div>
+            <label className="check"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} /><span>He leído y acepto la <a href="#privacidad" onClick={() => { if (privRef.current) privRef.current.open = true; }}>política de privacidad</a> y quiero recibir ofertas por correo electrónico.</span></label>
+            <p className={`msg${subMsg ? (subMsg.ok ? " ok" : " err") : ""}`} role="status" aria-live="polite">{subMsg?.text}</p>
+          </form>
+          <details className="priv" id="privacidad" ref={privRef}>
+            <summary>Política de privacidad</summary>
+            <div>
+              <p><strong>Responsable:</strong> {business.titular}. {business.direccion}. Teléfono {phoneDisplay}. Correo: {business.email}.</p>
+              <p><strong>Qué datos tratamos:</strong> únicamente tu correo electrónico.</p>
+              <p><strong>Para qué:</strong> enviarte por correo las ofertas del día y las novedades de la frutería.</p>
+              <p><strong>Base legal:</strong> tu consentimiento, que puedes retirar en cualquier momento sin que afecte a lo ya enviado.</p>
+              <p><strong>Cuánto tiempo:</strong> hasta que te des de baja o retires tu consentimiento.</p>
+              <p><strong>A quién se comunican:</strong> no cedemos tus datos a terceros, salvo obligación legal. El servicio que envía los correos actúa como encargado del tratamiento.</p>
+              <p><strong>Tus derechos:</strong> puedes pedir acceso, rectificación, supresión, oposición, limitación y portabilidad escribiendo a {business.email}. También puedes darte de baja desde cualquier correo que recibas.</p>
+              <p><strong>Reclamaciones:</strong> si crees que no tratamos bien tus datos, puedes acudir a la Agencia Española de Protección de Datos (www.aepd.es).</p>
+              <p className="nota">Texto modelo de demostración. Debe revisarse y completarse con los datos reales antes de usarlo en un negocio.</p>
+            </div>
+          </details>
+        </section>
       </main>
+
       <footer>© {now?.getFullYear() ?? ""} {business.nombre}. Web de demostración: productos y precios de ejemplo.</footer>
     </div>
-    {items.length > 0 && <div className="bar"><span className="bar-info" aria-live="polite">{items.length} {items.length === 1 ? "producto" : "productos"} · aprox. {total}</span><Button variant="shop" onClick={() => setCartOpen(true)}>Ver carrito</Button></div>}
-    <Dialog.Root open={cartOpen && items.length > 0} onOpenChange={setCartOpen}>
-      <Dialog.Portal><Dialog.Overlay className="cart-ov" /><Dialog.Content className="cart-panel" aria-describedby={undefined}>
-        <div className="cart-head"><Dialog.Title>Tu carrito</Dialog.Title><Dialog.Close asChild><Button variant="cartIcon" aria-label="Cerrar carrito"><X /></Button></Dialog.Close></div>
-        <ul className="cart-list">{items.map(({ product, index, quantity }) => <li key={product.nombre}><span>{product.e} {product.nombre}</span><Quantity name={product.nombre} quantity={quantity} onChange={direction => update(index, direction)} /><Button variant="cartIcon" aria-label={`Eliminar ${product.nombre}`} onClick={() => setCart(current => ({ ...current, [index]: 0 }))}><Trash2 /></Button></li>)}</ul>
+
+    <div className="bar" hidden={items.length === 0}>
+      <span className="bar-info">{items.length} {items.length === 1 ? "producto" : "productos"} · aprox. {total}</span>
+      <button type="button" className="btn" onClick={() => setCartOpen(true)}>Ver carrito</button>
+    </div>
+    <div className="cart-ov" hidden={!cartOpen} onClick={e => { if (e.target === e.currentTarget) setCartOpen(false); }}>
+      <div className="cart-panel" role="dialog" aria-modal="true" aria-labelledby="cart-t" ref={cartRef}>
+        <div className="cart-head"><h2 id="cart-t">Tu carrito</h2><button type="button" aria-label="Cerrar carrito" onClick={() => setCartOpen(false)}>✕</button></div>
+        <ul className="cart-list">{items.map(({ p, i, q }) => <li key={p.nombre}>
+          <span>{p.e} {p.nombre}</span><span className="qty"><Qty i={i} q={q} onChange={update} /></span>
+          <button type="button" className="rm" aria-label={`Eliminar ${p.nombre}`} onClick={() => update(i, 0)}>🗑</button>
+        </li>)}</ul>
         <p className="cart-total">Total aproximado: {total}</p>
-        <label>Tu nombre<input type="text" autoComplete="name" value={name} onChange={event => setName(event.target.value)} /></label>
-        <label>Entrega<select value={delivery} onChange={event => setDelivery(event.target.value)}><option>Recoger en tienda</option><option>Envío a domicilio</option></select></label>
-        <Button variant="shop" asChild><a href={whatsapp(orderMessage(cart, name, delivery))} target="_blank" rel="noopener noreferrer">Enviar pedido por WhatsApp</a></Button>
-        <Button variant="shopOutline" onClick={() => { setCart({}); setCartOpen(false); }}>Vaciar carrito</Button>
-      </Dialog.Content></Dialog.Portal>
-    </Dialog.Root>
+        <p className="sub" style={{ margin: 0, fontSize: ".9rem" }}>Todos los campos son obligatorios.</p>
+        <label>Tu nombre<input id="c-nombre" className={cls("nombre")} type="text" autoComplete="name" value={form.nombre} onChange={e => setField("nombre", e.target.value)} /></label>
+        <label>Tipo de cliente<select id="c-tipo" className={cls("tipo")} value={form.tipo} onChange={e => setField("tipo", e.target.value)}><option value="">Selecciona…</option><option>Particular</option><option>Empresa</option></select></label>
+        <div className="emp" hidden={form.tipo !== "Empresa"}>
+          <label>Nombre de la empresa<input id="c-empresa" className={cls("empresa")} type="text" autoComplete="organization" value={form.empresa} onChange={e => setField("empresa", e.target.value)} /></label>
+          <label>CIF (o NIF si eres autónomo)<input id="c-cif" className={cls("cif")} type="text" placeholder="B12345678" autoCapitalize="characters" value={form.cif} onChange={e => setField("cif", e.target.value)} /></label>
+        </div>
+        <label>Entrega<select id="c-entrega" className={cls("entrega")} value={form.entrega} onChange={e => setField("entrega", e.target.value)}><option value="">Selecciona…</option><option>Recoger en tienda</option><option>Envío a domicilio</option></select></label>
+        <label hidden={form.entrega !== "Envío a domicilio"}>Dirección de entrega<input id="c-dir" className={cls("dir")} type="text" autoComplete="street-address" value={form.dir} onChange={e => setField("dir", e.target.value)} /></label>
+        <label>Forma de pago<select id="c-pago" className={cls("pago")} value={form.pago} onChange={e => setField("pago", e.target.value)}><option value="">Selecciona…</option><option>Efectivo (al recoger o recibir)</option><option>Bizum (te enviamos la solicitud)</option></select></label>
+        <p className="msg err" role="alert" hidden={!cartErr}>{cartErr}</p>
+        <a className="btn" href="#" target="_blank" rel="noopener" onClick={send}>Enviar pedido por WhatsApp</a>
+        <button type="button" className="btn alt" onClick={() => setCart({})}>Vaciar carrito</button>
+      </div>
+    </div>
   </>;
 }
