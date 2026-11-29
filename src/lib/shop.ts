@@ -54,7 +54,7 @@ export function cartTotal(cart: Cart) {
   return business.productos.reduce((t, p, i) => t + (cart[i] ?? 0) * parseFloat(p.precio.replace(",", ".")), 0);
 }
 export function openingStatus(date: Date) {
-  const [opens, closing] = business.horasApertura[date.getDay()];
+  const [opens, closing] = business.horasApertura[date.getDay()] ?? [9, 21];
   const h = date.getHours() + date.getMinutes() / 60;
   return { open: h >= opens && h < closing, closing };
 }
@@ -102,7 +102,7 @@ export function validateOrder(f: OrderForm) {
 }
 export function orderMessage(cart: Cart, f: OrderForm) {
   const { emp, dom } = validateOrder(f);
-  const lines = business.productos.flatMap((p, i) => ((cart[i] ?? 0) > 0 ? ["- " + p.nombre + ": " + formatQuantity(cart[i]) + " kg"] : []));
+  const lines = business.productos.flatMap((p, i) => ((cart[i] ?? 0) > 0 ? ["- " + p.nombre + ": " + formatQuantity(cart[i] ?? 0) + " kg"] : []));
   const v = (k: Field) => f[k].trim();
   let m = "Hola, quiero hacer este pedido en " + business.nombre + ":\n" + lines.join("\n") + "\nTotal aproximado: " + formatMoney(cartTotal(cart));
   m += "\nCliente: " + v("nombre");

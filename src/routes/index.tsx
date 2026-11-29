@@ -29,7 +29,7 @@ const contact = whatsapp("Hola, quiero hacer un pedido en " + business.nombre);
 const mapa = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(business.nombre + ", " + business.direccion);
 
 function Qty({ i, q, onChange }: { i: number; q: number; onChange: (i: number, d: number) => void }) {
-  const n = business.productos[i].nombre;
+  const n = business.productos[i]?.nombre ?? "";
   return <>
     <button type="button" aria-label={`Quitar medio kilo de ${n}`} onClick={() => onChange(i, -1)}>−</button>
     <span className="q" aria-live="polite">{formatQuantity(q)} kg</span>
@@ -68,7 +68,7 @@ function Index() {
   useEffect(() => { document.body.classList.toggle("buscando", searching); }, [searching]);
 
   const status = now ? openingStatus(now) : null;
-  const items = business.productos.flatMap((p, i) => ((cart[i] ?? 0) > 0 ? [{ p, i, q: cart[i] }] : []));
+  const items = business.productos.flatMap((p, i) => ((cart[i] ?? 0) > 0 ? [{ p, i, q: cart[i] ?? 0 }] : []));
   const total = formatMoney(cartTotal(cart));
   const offerHits = business.ofertas.map(o => !searching || matches(words, o));
   const prodHits = business.productos.map(p => !searching || matches(words, p));
