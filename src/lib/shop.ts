@@ -44,14 +44,23 @@ export const business = {
 } as const;
 
 export type Cart = Record<number, number>;
+
+/* Catálogo editable desde /admin (los datos de arriba son el respaldo) */
+export type CatalogProduct = { id: string; e: string; nombre: string; desc: string; precio: number; unidad: string; tags: string; foto: string | null };
+export type CatalogOffer = { id: string; e: string; nombre: string; desc: string; precio: number; antes: number | null; unidad: string; etiqueta: string; foto: string | null };
+const parsePrice = (t: string) => parseFloat(t.replace(",", "."));
+const unitOf = (t: string) => (t.includes("/") ? t.split("/")[1]!.trim() : "");
+export const priceLabel = (n: number, unidad: string) => n.toFixed(2).replace(".", ",") + " €" + (unidad ? "/" + unidad : "");
+export const defaultProducts: CatalogProduct[] = business.productos.map((p, i) => ({ id: "p" + i, e: p.e, nombre: p.nombre, desc: p.desc, precio: parsePrice(p.precio), unidad: unitOf(p.precio), tags: p.tags, foto: null }));
+export const defaultOffers: CatalogOffer[] = business.ofertas.map((o, i) => ({ id: "o" + i, e: o.e, nombre: o.nombre, desc: o.desc, precio: parsePrice(o.precio), antes: parsePrice(o.antes), unidad: unitOf(o.precio), etiqueta: o.etiqueta, foto: null }));
 export const phoneDisplay = business.telefono.replace(/(\d{3})(\d{3})(\d{3})/, "$1 $2 $3");
 export const formatQuantity = (q: number) => String(q).replace(".", ",");
 export const formatMoney = (n: number) => n.toFixed(2).replace(".", ",") + " €";
 export function changeQuantity(q: number, d: number) {
   return Math.max(0, Math.round((q + d * 0.5) * 10) / 10);
 }
-export function cartTotal(cart: Cart) {
-  return business.productos.reduce((t, p, i) => t + (cart[i] ?? 0) * parseFloat(p.precio.replace(",", ".")), 0);
+export function cartTotal(cart: Cart, products: CatalogProduct[] = defaultProducts) {
+  return products.reduce((t, p, i) => t + (cart[i] ?? 0) * p.precio, 0);
 }
 export function openingStatus(date: Date) {
   const [opens, closing] = business.horasApertura[date.getDay()] ?? [9, 21];
@@ -100,11 +109,11 @@ export function validateOrder(f: OrderForm) {
     : "";
   return { error, invalid, emp, dom };
 }
-export function orderMessage(cart: Cart, f: OrderForm) {
+export function orderMessage(cart: Cart, f: OrderForm, products: CatalogProduct[] = defaultProducts) {
   const { emp, dom } = validateOrder(f);
-  const lines = business.productos.flatMap((p, i) => ((cart[i] ?? 0) > 0 ? ["- " + p.nombre + ": " + formatQuantity(cart[i] ?? 0) + " kg"] : []));
+  const lines = products.flatMap((p, i) => ((cart[i] ?? 0) > 0 ? ["- " + p.nombre + ": " + formatQuantity(cart[i] ?? 0) + " " + (p.unidad || "ud.")] : []));
   const v = (k: Field) => f[k].trim();
-  let m = "Hola, quiero hacer este pedido en " + business.nombre + ":\n" + lines.join("\n") + "\nTotal aproximado: " + formatMoney(cartTotal(cart));
+  let m = "Hola, quiero hacer este pedido en " + business.nombre + ":\n" + lines.join("\n") + "\nTotal aproximado: " + formatMoney(cartTotal(cart, products));
   m += "\nCliente: " + v("nombre");
   m += emp ? "\nTipo: Empresa\nEmpresa: " + v("empresa") + "\nCIF: " + cleanCif(v("cif")) : "\nTipo: Particular";
   m += "\nEntrega: " + v("entrega");

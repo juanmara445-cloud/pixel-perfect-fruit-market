@@ -1,5 +1,20 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796042568434,
+      "tag": "0000_shop_admin",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796042579758,
+      "tag": "0001_product_photos_admin_read",
+      "breakpoints": true
+    }
+  ]
 }

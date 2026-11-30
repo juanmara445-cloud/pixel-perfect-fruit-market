@@ -86,6 +86,7 @@ section h2{font-size:clamp(1.9rem,5vw,2.8rem);margin-bottom:8px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
 .prod{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px}
 .prod .e{font-size:2.4rem;line-height:1}
+.prod .foto{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;background:var(--line)}
 .prod h3{font-size:1.25rem;margin:10px 0 4px}
 .prod p{margin:0;color:var(--muted);font-size:.95rem}
 .prod .price{display:block;margin-top:10px;font-weight:600;color:var(--plum)}
