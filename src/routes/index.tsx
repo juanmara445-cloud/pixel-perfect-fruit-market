@@ -2,8 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import logoAsset from "@/assets/logo-frutas-de-mi-pueblo.webp.asset.json";
 import {
-  business, cartTotal, changeQuantity, formatMoney, formatQuantity, matches, openingStatus, orderMessage,
-  phoneDisplay, priceLabel, searchWords, validEmail, validateOrder, whatsapp, type Cart, type Field, type OrderForm,
+  business, CART_KEY, cartFromSaved, cartToSaved, cartTotal, chatReply, changeQuantity, mapsUrl, formatMoney, formatQuantity, matches, openingStatus, orderMessage,
+  phoneDisplay, priceLabel, searchWords, validEmail, validateOrder, whatsapp, type Cart, type ChatReply, type Field, type OrderForm,
 } from "@/lib/shop";
 import { fetchCatalog } from "@/lib/catalog";
 
@@ -28,7 +28,9 @@ const redesIconos = {
 };
 const emptyForm: OrderForm = { nombre: "", tipo: "", empresa: "", cif: "", entrega: "", dir: "", pago: "" };
 const contact = whatsapp("Hola, quiero hacer un pedido en " + business.nombre);
-const mapa = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(business.nombre + ", " + business.direccion);
+const mapa = mapsUrl;
+const chips = ["Horario", "Ofertas de hoy", "¿Dónde estáis?", "¿Cómo hago un pedido?"];
+type Bubble = ChatReply & { rol: "yo" | "bot" };
 
 function Qty({ n, i, q, onChange }: { n: string; i: number; q: number; onChange: (i: number, d: number) => void }) {
   return <>
@@ -54,11 +56,18 @@ function Index() {
   const menuRef = useRef<HTMLElement>(null);
   const privRef = useRef<HTMLDetailsElement>(null);
   const cartRef = useRef<HTMLDivElement>(null);
+  const [cartReady, setCartReady] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [bubbles, setBubbles] = useState<Bubble[]>([]);
+  const [chatIn, setChatIn] = useState("");
+  const logRef = useRef<HTMLDivElement>(null);
+  const chatInRef = useRef<HTMLInputElement>(null);
+  const hist = useRef<{ role: string; content: string }[]>([]);
 
   useEffect(() => {
     setNow(new Date());
     const t = setInterval(() => setNow(new Date()), 60000);
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setCartOpen(false); setMenuOpen(false); } };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setCartOpen(false); setMenuOpen(false); setChatOpen(false); } };
     const onClick = (e: globalThis.MouseEvent) => { if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false); };
     document.addEventListener("keydown", onKey);
     document.addEventListener("click", onClick);
@@ -76,7 +85,48 @@ function Index() {
   const prodHits = productos.map(p => !searching || matches(words, p));
   const noResults = searching && !offerHits.some(Boolean) && !prodHits.some(Boolean);
 
-  useEffect(() => { if (items.length === 0) setCartOpen(false); }, [items.length]);
+  const statusText = status ? (status.open ? `Abierto ahora · cerramos a las ${status.closing}:00` : "Cerrado ahora") : "Comprobando horario…";
+
+  /* El carrito se recuerda en este dispositivo */
+  useEffect(() => {
+    try { setCart(cartFromSaved(JSON.parse(localStorage.getItem(CART_KEY) || "{}"), productos)); } catch { /* sin almacenamiento */ }
+    setCartReady(true);
+  }, [productos]);
+  useEffect(() => {
+    if (!cartReady) return;
+    try { localStorage.setItem(CART_KEY, JSON.stringify(cartToSaved(cart, productos))); } catch { /* sin almacenamiento */ }
+  }, [cart, cartReady, productos]);
+
+  /* Asistente */
+  useEffect(() => { if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight; }, [bubbles]);
+  useEffect(() => { if (chatOpen) chatInRef.current?.focus(); }, [chatOpen]);
+  function openChat() {
+    setChatOpen(true);
+    setBubbles(b => (b.length ? b : [{ rol: "bot", texto: "¡Hola! Soy el asistente de " + business.nombre + ". Puedo ayudarte con el horario, las ofertas, los productos y los pedidos." }]));
+  }
+  async function reply(t: string): Promise<ChatReply> {
+    if (business.asistenteUrl) {
+      try {
+        const r = await fetch(business.asistenteUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mensajes: hist.current }) });
+        if (r.ok) { const j = (await r.json()) as { respuesta?: unknown } | null; if (j?.respuesta) return { texto: String(j.respuesta) }; }
+      } catch { /* respuestas automáticas */ }
+    }
+    return chatReply(t, statusText, productos, ofertas);
+  }
+  async function sendChat(text: string) {
+    const t = text.trim();
+    if (!t) return;
+    setBubbles(b => [...b, { rol: "yo", texto: t }]);
+    hist.current.push({ role: "user", content: t });
+    const r = await reply(t);
+    setBubbles(b => [...b, { rol: "bot", ...r }]);
+    hist.current.push({ role: "assistant", content: r.texto });
+  }
+  function chatLink(e: MouseEvent<HTMLAnchorElement>, href: string) {
+    e.preventDefault();
+    setChatOpen(false);
+    document.getElementById(href.slice(1))?.scrollIntoView({ behavior: "smooth" });
+  }
 
   function update(i: number, d: number) {
     setCart(c => ({ ...c, [i]: d === 0 ? 0 : changeQuantity(c[i] ?? 0, d) }));
@@ -131,13 +181,16 @@ function Index() {
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
           <input id="buscar" type="search" placeholder="Buscar productos…" aria-label="Buscar productos" autoComplete="off" value={query} onChange={e => setQuery(e.target.value)} />
         </div>
-        <a className="btn" href={contact}>Contáctanos</a>
+        <div className="hdr-actions">
+          <button type="button" className="cart-btn" aria-label="Abrir carrito" onClick={() => setCartOpen(true)}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1.5" /><circle cx="18" cy="20" r="1.5" /><path d="M3 4h2l2.4 11h11l2-8H6.2" /></svg><span className="badge" hidden={items.length === 0}>{items.length}</span></button>
+          <a className="cart-btn" href={contact} aria-label="Contáctanos por WhatsApp" title="Contáctanos" style={{ color: "var(--leaf)" }}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" fill="currentColor" /></svg></a>
+        </div>
       </header>
 
       <main>
         <div className="hero hero-grid">
           <div>
-            <div className={`status ${status ? (status.open ? "open" : "closed") : ""}`}><span className="dot" /><span>{status ? (status.open ? `Abierto ahora · cerramos a las ${status.closing}:00` : "Cerrado ahora") : "Comprobando horario…"}</span></div>
+            <div className={`status ${status ? (status.open ? "open" : "closed") : ""}`}><span className="dot" /><span>{statusText}</span></div>
             <h1>{business.nombre}</h1>
             <p>Fruta y verdura de temporada, elegida cada mañana. Pásate por la tienda o haz tu pedido por WhatsApp y te lo dejamos preparado.</p>
             <div className="cta">
@@ -217,17 +270,17 @@ function Index() {
       <footer>© {now?.getFullYear() ?? ""} {business.nombre}. Web de demostración: productos y precios de ejemplo.</footer>
     </div>
 
-    <div className="bar" hidden={items.length === 0}>
+    <div className="bar" id="bar" hidden={items.length === 0}>
       <span className="bar-info">{items.length} {items.length === 1 ? "producto" : "productos"} · aprox. {total}</span>
       <button type="button" className="btn" onClick={() => setCartOpen(true)}>Ver carrito</button>
     </div>
     <div className="cart-ov" hidden={!cartOpen} onClick={e => { if (e.target === e.currentTarget) setCartOpen(false); }}>
-      <div className="cart-panel" role="dialog" aria-modal="true" aria-labelledby="cart-t" ref={cartRef}>
+      <div className={`cart-panel${items.length === 0 ? " is-empty" : ""}`} role="dialog" aria-modal="true" aria-labelledby="cart-t" ref={cartRef}>
         <div className="cart-head"><h2 id="cart-t">Tu carrito</h2><button type="button" aria-label="Cerrar carrito" onClick={() => setCartOpen(false)}>✕</button></div>
         <ul className="cart-list">{items.map(({ p, i, q }) => <li key={p.id}>
           <span>{p.e} {p.nombre}</span><span className="qty"><Qty n={p.nombre} i={i} q={q} onChange={update} /></span>
           <button type="button" className="rm" aria-label={`Eliminar ${p.nombre}`} onClick={() => update(i, 0)}>🗑</button>
-        </li>)}</ul>
+        </li>)}{items.length === 0 && <li className="vacio">Tu carrito está vacío. Añade productos con el botón +.</li>}</ul>
         <p className="cart-total">Total aproximado: {total}</p>
         <p className="sub" style={{ margin: 0, fontSize: ".9rem" }}>Todos los campos son obligatorios.</p>
         <label>Tu nombre<input id="c-nombre" className={cls("nombre")} type="text" autoComplete="name" value={form.nombre} onChange={e => setField("nombre", e.target.value)} /></label>
@@ -243,6 +296,15 @@ function Index() {
         <a className="btn" href="#" target="_blank" rel="noopener" onClick={send}>Enviar pedido por WhatsApp</a>
         <button type="button" className="btn alt" onClick={() => setCart({})}>Vaciar carrito</button>
       </div>
+    </div>
+    <button type="button" className="chat-fab" aria-label="Abrir asistente" aria-expanded={chatOpen} aria-controls="chat" hidden={chatOpen} onClick={openChat}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" /></svg><span>Asistente</span></button>
+    <div className="chat" id="chat" role="dialog" aria-label="Asistente virtual" hidden={!chatOpen}>
+      <div className="chat-head"><strong>Asistente de la frutería</strong><button type="button" aria-label="Cerrar asistente" onClick={() => setChatOpen(false)}>✕</button></div>
+      <div className="chat-log" role="log" aria-live="polite" ref={logRef}>{bubbles.map((b, i) => <div className={`b ${b.rol}`} key={i}>{b.texto}{b.enlace && <><br />{b.enlace.href.startsWith("#")
+        ? <a href={b.enlace.href} onClick={e => chatLink(e, b.enlace!.href)}>{b.enlace.texto}</a>
+        : <a href={b.enlace.href} target="_blank" rel="noopener">{b.enlace.texto}</a>}</>}</div>)}</div>
+      <div className="chips">{bubbles.length > 0 && chips.map(x => <button type="button" className="chip" key={x} onClick={() => sendChat(x)}>{x}</button>)}</div>
+      <form className="chat-form" onSubmit={e => { e.preventDefault(); const v = chatIn; setChatIn(""); void sendChat(v); }}><label className="sr" htmlFor="chat-in">Escribe tu pregunta</label><input id="chat-in" type="text" autoComplete="off" placeholder="Escribe tu pregunta…" ref={chatInRef} value={chatIn} onChange={e => setChatIn(e.target.value)} /><button type="submit" className="btn">Enviar</button></form>
     </div>
   </>;
 }

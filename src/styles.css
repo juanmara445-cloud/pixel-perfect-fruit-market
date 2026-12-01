@@ -156,7 +156,9 @@ button.btn{border:0;cursor:pointer;font:inherit;font-weight:600}
 .redes svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .r-instagram{color:#C13584}.r-facebook{color:#1877F2}.r-youtube{color:#E02020}.r-x{color:var(--ink)}
 body.buscando .hero,body.buscando #horario,body.buscando #redes,body.buscando #suscripcion{display:none}
-header{position:relative}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:22;background:var(--bg);padding:10px 0;box-shadow:0 1px 0 var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:21}
+html{scroll-padding-top:calc(78px + env(safe-area-inset-top,0px))}
 .search{min-width:0}
 .menu-btn{flex:none;width:46px;height:46px;display:flex;align-items:center;justify-content:center;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
 .menu-btn:hover{border-color:var(--leaf)}
@@ -167,3 +169,33 @@ header{position:relative}
 .cart-panel [hidden]{display:none}
 .cart-panel .falta{border-color:var(--plum);outline:2px solid var(--plum)}
 .emp{display:grid;gap:12px}
+.hdr-actions{display:flex;align-items:center;gap:8px;flex:none}
+.cart-btn{position:relative;flex:none;width:46px;height:46px;display:flex;align-items:center;justify-content:center;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.cart-btn:hover{border-color:var(--leaf)}
+.cart-btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.badge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--orange);color:#1E2B1A;font-size:.75rem;font-weight:800;display:flex;align-items:center;justify-content:center}
+.badge[hidden]{display:none}
+.cart-list .vacio{color:var(--muted);border:0}
+.cart-panel.is-empty > :not(.cart-head):not(.cart-list){display:none}
+@media (max-width:480px){header{gap:8px}header .btn{padding:12px 14px;font-size:.95rem}}
+.chat-fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:18;display:flex;align-items:center;gap:8px;background:var(--leaf);color:var(--on-leaf);border:0;border-radius:999px;padding:12px 18px;font:inherit;font-weight:600;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.chat-fab[hidden]{display:none}
+.chat-fab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+body:has(#bar:not([hidden])) .chat-fab{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+.chat{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:40;width:min(380px,calc(100vw - 24px));height:min(540px,calc(100dvh - 24px));display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.3)}
+.chat[hidden]{display:none}
+.chat-head{display:flex;justify-content:space-between;align-items:center;background:var(--leaf);color:var(--on-leaf);padding:12px 16px}
+.chat-head button{background:none;border:0;color:inherit;font-size:1.2rem;cursor:pointer}
+.chat-log{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.b{max-width:88%;padding:10px 14px;border-radius:16px;font-size:.95rem;line-height:1.45}
+.b.bot{background:var(--bg);align-self:flex-start}
+.b.yo{background:var(--leaf);color:var(--on-leaf);align-self:flex-end}
+.b a{font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 8px}
+.chip{background:transparent;border:1px solid var(--leaf);color:var(--leaf);border-radius:999px;padding:6px 12px;font:inherit;font-size:.85rem;cursor:pointer}
+.chat-form{display:flex;gap:8px;padding:10px 14px 14px;border-top:1px solid var(--line)}
+.chat-form input{flex:1;min-width:0;font:inherit;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.chat-form .btn{padding:10px 16px}
+.cta .btn,.cta .btn.hot,.cta .btn.alt{background:var(--leaf);color:var(--on-leaf);border:2px solid var(--leaf);transition:background .15s,color .15s,transform .15s}
+.cta .btn:hover,.cta .btn:focus-visible,.cta .btn.hot:hover,.cta .btn.alt:hover{background:var(--surface);color:var(--leaf);border-color:var(--leaf);transform:translateY(-2px)}
+.cta .btn:active{transform:translateY(1px)}

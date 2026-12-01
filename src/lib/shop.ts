@@ -12,6 +12,7 @@ export const business = {
     x: "https://x.com/",
   },
   prefijoWhatsApp: "34",
+  asistenteUrl: "" as string, /* dirección del servicio de IA; vacío = respuestas automáticas */
   horario: [
     { dias: "Lunes a sábado", texto: "9:00 a 21:00" },
     { dias: "Domingos", texto: "9:00 a 15:00" },
@@ -77,6 +78,41 @@ export const searchWords = (t: string) => norm(t).split(/\s+/).filter(Boolean).m
 export function matches(words: string[], item: { nombre: string; desc: string; tags?: string }) {
   const h = norm(item.nombre + " " + item.desc + " " + (item.tags ?? ""));
   return words.every(w => h.includes(w));
+}
+
+/* Asistente: respuestas automáticas */
+export const mapsUrl = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(business.nombre + ", " + business.direccion);
+export type ChatReply = { texto: string; enlace?: { href: string; texto: string } };
+export function chatReply(t: string, statusText: string, products: CatalogProduct[] = defaultProducts, offers: CatalogOffer[] = defaultOffers): ChatReply {
+  const n = norm(t), tiene = (...p: string[]) => p.some(x => n.includes(x));
+  const wa2 = { href: whatsapp("Hola, tengo una pregunta: " + t), texto: "Preguntar por WhatsApp" };
+  if (tiene("hola", "buenas", "buenos dias")) return { texto: "¡Hola! ¿En qué te ayudo? Puedo decirte el horario, las ofertas, los precios o cómo hacer un pedido." };
+  if (tiene("horario", "hora", "abris", "abierto", "cerr", "abre")) return { texto: business.horario.map(x => x.dias + ": " + x.texto).join(". ") + ". " + statusText + "." };
+  if (tiene("donde", "direccion", "ubicacion", "llegar", "calle")) return { texto: "Estamos en " + business.direccion + ".", enlace: { href: mapsUrl, texto: "Cómo llegar" } };
+  if (tiene("oferta", "rebaja", "descuento", "barato")) return { texto: "Ofertas de hoy: " + offers.map(o => o.nombre + " a " + priceLabel(o.precio, o.unidad) + (o.antes != null ? " (antes " + priceLabel(o.antes, o.unidad) + ")" : "")).join("; ") + ". Válidas hasta fin de existencias.", enlace: { href: "#ofertas", texto: "Ver ofertas" } };
+  if (tiene("telefono", "llamar", "contacto", "whatsapp", "movil")) return { texto: "Puedes llamarnos al " + phoneDisplay + " o escribirnos por WhatsApp.", enlace: wa2 };
+  if (tiene("pago", "pagar", "bizum", "efectivo", "tarjeta")) return { texto: "Puedes pagar en efectivo al recoger o recibir el pedido, o por Bizum: el frutero te envía la solicitud cuando el pedido está preparado y pesado." };
+  if (tiene("domicilio", "envio", "enviar", "reparto")) return { texto: "En el carrito puedes elegir envío a domicilio e indicar tu dirección. El frutero te confirmará si puede llevártelo y a qué hora." };
+  if (tiene("pedido", "pedir", "comprar", "carrito", "encargar")) return { texto: "Elige los productos con el botón + (cada toque suma medio kilo), abre el carrito, rellena tus datos y pulsa Enviar pedido por WhatsApp. El frutero te lo confirma.", enlace: { href: "#productos", texto: "Ver productos" } };
+  const ws = searchWords(t.replace(/[^\p{L}\p{N}\s]/gu, " ")).filter(w => w.length > 2);
+  const hallados = products.filter(p => ws.some(w => norm(p.nombre + " " + p.tags).includes(w)));
+  if (hallados.length) return { texto: hallados.map(p => p.nombre + ": " + priceLabel(p.precio, p.unidad)).join(". ") + ". La disponibilidad del día la confirma el frutero.", enlace: { href: "#productos", texto: "Ver productos" } };
+  return { texto: "No estoy seguro de poder ayudarte con eso. Pregúntaselo directamente al frutero.", enlace: wa2 };
+}
+
+/* Carrito guardado en el dispositivo (por id de producto) */
+export const CART_KEY = "fruteria-pedido";
+export function cartToSaved(cart: Cart, products: CatalogProduct[]) {
+  return Object.fromEntries(products.flatMap((p, i) => ((cart[i] ?? 0) > 0 ? [[p.id, cart[i] ?? 0] as const] : [])));
+}
+export function cartFromSaved(saved: unknown, products: CatalogProduct[]): Cart {
+  const cart: Cart = {};
+  if (!saved || typeof saved !== "object") return cart;
+  products.forEach((p, i) => {
+    const q = Number((saved as Record<string, unknown>)[p.id]);
+    if (q > 0 && q < 100) cart[i] = q;
+  });
+  return cart;
 }
 
 /* Carrito: validación y mensaje */

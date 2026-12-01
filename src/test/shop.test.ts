@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { business, cartTotal, changeQuantity, matches, openingStatus, orderMessage, searchWords, validateOrder, whatsapp, type OrderForm } from "@/lib/shop";
+import { business, cartFromSaved, cartToSaved, chatReply, defaultProducts, cartTotal, changeQuantity, matches, openingStatus, orderMessage, searchWords, validateOrder, whatsapp, type OrderForm } from "@/lib/shop";
 
 const base: OrderForm = { nombre: "Ana", tipo: "Particular", empresa: "", cif: "", entrega: "Recoger en tienda", dir: "", pago: "Efectivo (al recoger o recibir)" };
 
@@ -30,6 +30,17 @@ describe("Shop rules", () => {
     expect(validateOrder({ ...base, tipo: "Empresa", empresa: "X", cif: "123" }).error).toBe("El CIF no parece válido (ejemplo: B12345678).");
     expect(validateOrder({ ...base, tipo: "Empresa", empresa: "X", cif: "b-1234567-8" }).error).toBe("");
     expect(validateOrder({ ...base, entrega: "Envío a domicilio" }).invalid).toEqual(["dir"]);
+  });
+  it("assistant answers hours, offers and product prices", () => {
+    expect(chatReply("Horario", "Cerrado ahora").texto).toBe("Lunes a sábado: 9:00 a 21:00. Domingos: 9:00 a 15:00. Cerrado ahora.");
+    expect(chatReply("Ofertas de hoy", "").texto).toContain("Fresas a 3,00 €/kg (antes 4,00 €/kg)");
+    expect(chatReply("¿cuánto valen los limones?", "").texto).toBe("Limones: 2,50 €/kg. La disponibilidad del día la confirma el frutero.");
+    expect(chatReply("xyz", "").enlace?.texto).toBe("Preguntar por WhatsApp");
+  });
+  it("remembers the cart and ignores bad saved quantities", () => {
+    const saved = cartToSaved({ 0: 0.5, 2: 1, 3: 0 }, defaultProducts);
+    expect(cartFromSaved(saved, defaultProducts)).toEqual({ 0: 0.5, 2: 1 });
+    expect(cartFromSaved({ p0: 100, p1: -1, zz: 2 }, defaultProducts)).toEqual({});
   });
   it("builds the WhatsApp order message", () => {
     const m = orderMessage({ 0: 0.5 }, { ...base, pago: "Bizum (te enviamos la solicitud)", entrega: "Envío a domicilio", dir: "Calle 1" });

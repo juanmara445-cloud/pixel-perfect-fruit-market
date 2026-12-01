@@ -32,4 +32,5 @@ use the editor.
 ## Shop implementation
 - Keep shop data and pure cart calculations in a browser-safe module so prices, quantities, and WhatsApp messages share one source of truth.
 - The shop page reproduces the user's uploaded HTML verbatim: its original CSS classes live in src/styles.css and the page uses them directly, so the design matches the upload exactly.
-- Keep cart state in memory only; WhatsApp is the external order handoff, not an in-app order storage service.
+- The cart is remembered on the device only (localStorage, keyed by product id, as the uploaded page does); WhatsApp is the external order handoff, not an in-app order storage service.
+- The chat assistant answers from a pure rule function in the shop module, so its replies use the same catalog and prices as the page.
