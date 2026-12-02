@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import logoAsset from "@/assets/logo-frutas-de-mi-pueblo.webp.asset.json";
 import {
@@ -6,6 +7,7 @@ import {
   phoneDisplay, priceLabel, searchWords, validEmail, validateOrder, whatsapp, type Cart, type ChatReply, type Field, type OrderForm,
 } from "@/lib/shop";
 import { fetchCatalog } from "@/lib/catalog";
+import { accountQuery, signOutAccount } from "@/lib/account";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
@@ -42,6 +44,11 @@ function Qty({ n, i, q, onChange }: { n: string; i: number; q: number; onChange:
 
 function Index() {
   const { productos, ofertas } = Route.useLoaderData();
+  const qc = useQueryClient();
+  const account = useQuery(accountQuery).data;
+  const isAdmin = !!account?.admin;
+  const [accOpen, setAccOpen] = useState(false);
+  const accRef = useRef<HTMLDivElement>(null);
   const [now, setNow] = useState<Date | null>(null);
   const [cart, setCart] = useState<Cart>({});
   const [cartOpen, setCartOpen] = useState(false);
@@ -67,8 +74,8 @@ function Index() {
   useEffect(() => {
     setNow(new Date());
     const t = setInterval(() => setNow(new Date()), 60000);
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setCartOpen(false); setMenuOpen(false); setChatOpen(false); } };
-    const onClick = (e: globalThis.MouseEvent) => { if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setCartOpen(false); setMenuOpen(false); setChatOpen(false); setAccOpen(false); } };
+    const onClick = (e: globalThis.MouseEvent) => { if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false); if (!accRef.current?.contains(e.target as Node)) setAccOpen(false); };
     document.addEventListener("keydown", onKey);
     document.addEventListener("click", onClick);
     return () => { clearInterval(t); document.removeEventListener("keydown", onKey); document.removeEventListener("click", onClick); };
@@ -77,6 +84,11 @@ function Index() {
   const words = searchWords(query.trim());
   const searching = words.length > 0;
   useEffect(() => { document.body.classList.toggle("buscando", searching); }, [searching]);
+  /* El administrador ve una barra fija para volver a su panel; la cabecera baja para dejarle sitio. */
+  useEffect(() => {
+    document.documentElement.classList.toggle("con-admin", isAdmin);
+    return () => document.documentElement.classList.remove("con-admin");
+  }, [isAdmin]);
 
   const status = now ? openingStatus(now) : null;
   const items = productos.flatMap((p, i) => ((cart[i] ?? 0) > 0 ? [{ p, i, q: cart[i] ?? 0 }] : []));
@@ -167,6 +179,10 @@ function Index() {
   }
 
   return <>
+    {isAdmin && <div className="admin-bar" role="region" aria-label="Vista del administrador">
+      <span>👁 Vista previa: así ve la tienda tu cliente</span>
+      <Link className="btn hot" to="/admin">Volver al panel</Link>
+    </div>}
     <div className="wrap">
       <header>
         <button type="button" className="menu-btn" aria-label={menuOpen ? "Cerrar menú" : "Abrir menú"} aria-expanded={menuOpen} aria-controls="menu" onClick={e => { e.nativeEvent.stopImmediatePropagation(); setMenuOpen(o => !o); }}>
@@ -176,6 +192,8 @@ function Index() {
           <a href="#productos" onClick={e => menuGo(e, "productos")}>De temporada</a>
           <a href="#ofertas" onClick={e => menuGo(e, "ofertas")}>Ofertas</a>
           <a href="#suscripcion" onClick={e => menuGo(e, "suscripcion")}>Suscripciones</a>
+          {isAdmin && <Link to="/admin">Panel de la tienda</Link>}
+          {account === null && <Link to="/auth">Iniciar sesión</Link>}
         </nav>
         <div className="search">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
@@ -184,6 +202,16 @@ function Index() {
         <div className="hdr-actions">
           <button type="button" className="cart-btn" aria-label="Abrir carrito" onClick={() => setCartOpen(true)}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1.5" /><circle cx="18" cy="20" r="1.5" /><path d="M3 4h2l2.4 11h11l2-8H6.2" /></svg><span className="badge" hidden={items.length === 0}>{items.length}</span></button>
           <a className="cart-btn" href={contact} aria-label="Contáctanos por WhatsApp" title="Contáctanos" style={{ color: "var(--leaf)" }}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" fill="currentColor" /></svg></a>
+          {account
+            ? <div className="acc" ref={accRef}>
+                <button type="button" className="acc-btn" aria-label="Mi cuenta" aria-expanded={accOpen} aria-controls="acc-menu" onClick={() => setAccOpen(o => !o)}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="10" r="3" /><path d="M6.5 18.2c1.2-2 3.2-3.2 5.5-3.2s4.3 1.2 5.5 3.2" /></svg><span>Mi cuenta</span></button>
+                <div className="menu acc-menu" id="acc-menu" hidden={!accOpen}>
+                  <p className="who">{isAdmin ? "Administrador" : "Cliente"}<br /><span>{account.email}</span></p>
+                  {isAdmin && <Link to="/admin">Panel de la tienda</Link>}
+                  <button type="button" onClick={() => { setAccOpen(false); void signOutAccount(qc); }}>Cerrar sesión</button>
+                </div>
+              </div>
+            : account === null && <Link className="acc-btn" to="/auth" aria-label="Iniciar sesión"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" /><path d="M10 8l4 4-4 4M14 12H4" /></svg><span>Entrar</span></Link>}
         </div>
       </header>
 

@@ -51,3 +51,15 @@ describe("Shop rules", () => {
     expect(new URL(whatsapp(m)).pathname).toBe("/34643400559");
   });
 });
+
+import { landingFor } from "@/lib/roles";
+
+describe("a dónde va cada cuenta al iniciar sesión", () => {
+  it("el administrador va a su panel", () => {
+    expect(landingFor({ email: "dueno@ejemplo.com", admin: true })).toBe("/admin");
+  });
+  it("el cliente solo ve la tienda", () => {
+    expect(landingFor({ email: "cliente@ejemplo.com", admin: false })).toBe("/");
+    expect(landingFor(null)).toBe("/");
+  });
+});

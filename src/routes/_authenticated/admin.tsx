@@ -1,12 +1,18 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchCatalog, uploadPhoto } from "@/lib/catalog";
 import { priceLabel } from "@/lib/shop";
+import { accountQuery, signOutAccount } from "@/lib/account";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({ meta: [{ title: "Panel · Frutas de mi pueblo" }, { name: "robots", content: "noindex" }] }),
+  /* Solo el administrador entra al panel: un cliente con sesión vuelve a la tienda. */
+  beforeLoad: async ({ context }) => {
+    const account = await context.queryClient.fetchQuery(accountQuery);
+    if (!account?.admin) throw redirect({ to: "/" });
+  },
   component: AdminPage,
 });
 
@@ -28,30 +34,18 @@ function PhotoButton({ label, text, busy, onPick }: { label: string; text: strin
 function AdminPage() {
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const role = useQuery({ queryKey: ["is-admin"], queryFn: async () => {
-    const { data: u } = await supabase.auth.getUser();
-    const { data } = await supabase.from("user_roles").select("role").eq("user_id", u.user?.id ?? "").eq("role", "admin").maybeSingle();
-    return { admin: !!data, email: u.user?.email ?? "" };
-  } });
+  const account = useQuery(accountQuery).data;
   const catalog = useQuery({ queryKey: ["catalog"], queryFn: fetchCatalog });
   const [tab, setTab] = useState<Kind>("products");
   const [editing, setEditing] = useState<Row | null>(null);
   const [uploading, setUploading] = useState<string | null>(null);
 
   async function signOut() {
-    await qc.cancelQueries(); qc.clear();
-    await supabase.auth.signOut();
+    await signOutAccount(qc);
     navigate({ to: "/auth", replace: true });
   }
 
-  if (role.isPending) return <p className="p-8">Cargando…</p>;
-  if (!role.data?.admin) return (
-    <div className="max-w-md mx-auto p-8 space-y-4">
-      <h1 className="font-display text-2xl">Sin permiso</h1>
-      <p>La cuenta {role.data?.email} no es la del dueño de la tienda.</p>
-      <button className="btn alt" onClick={signOut}>Salir</button>
-    </div>
-  );
+  if (!account?.admin) return <p className="p-8">Cargando…</p>;
 
   const list = tab === "products" ? catalog.data?.productos ?? [] : catalog.data?.ofertas ?? [];
   const nextOrden = list.length + 1;
@@ -78,8 +72,11 @@ function AdminPage() {
   return (
     <div className="max-w-4xl mx-auto px-4 py-6 space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-3xl">Panel de la tienda</h1>
-        <div className="flex gap-2"><Link to="/" className="btn alt">Ver la web</Link><button className="btn alt" onClick={signOut}>Salir</button></div>
+        <div className="min-w-0">
+          <h1 className="font-display text-3xl">Panel de la tienda</h1>
+          <p className="text-sm text-muted-foreground truncate">Administrador · {account.email}</p>
+        </div>
+        <div className="flex flex-wrap gap-2"><Link to="/" className="btn">👁 Ver como cliente</Link><button className="btn alt" onClick={signOut}>Cerrar sesión</button></div>
       </header>
       <div className="flex gap-2" role="tablist">
         {(["products", "offers"] as Kind[]).map(k => (
@@ -154,6 +151,19 @@ function Editor({ kind, row, onDone }: { kind: Kind; row: Row; onDone: () => voi
   return (
     <div className="rounded-2xl border border-border bg-card p-5 space-y-4">
       <h2 className="font-display text-2xl">{r.id ? "Editar" : "Nuevo"} {kind === "products" ? "producto" : "oferta"}</h2>
+      <div className="photo-box">
+        {r.foto_url
+          ? <img src={r.foto_url} alt="" className="h-28 w-28 shrink-0 rounded-xl object-cover" />
+          : <span className="flex h-28 w-28 shrink-0 items-center justify-center rounded-xl bg-background text-5xl" aria-hidden="true">{r.emoji || "🍎"}</span>}
+        <div className="min-w-0 flex-1 basis-56 space-y-2">
+          <h3 className="font-semibold text-lg">{kind === "products" ? "Foto del producto" : "Foto de la oferta"}</h3>
+          <p className="text-sm text-muted-foreground">{r.foto_url ? "Esta es la foto que verán tus clientes." : "Todavía no tiene foto. Pulsa el botón y elígela del móvil o del ordenador; si no pones ninguna, se verá el emoji."}</p>
+          <div className="flex flex-wrap gap-2">
+            <PhotoButton label="Subir foto" text={r.foto_url ? "📷 Cambiar foto" : "📷 Subir foto"} busy={uploading} onPick={onFile} />
+            {r.foto_url && <button className="btn alt" onClick={() => set("foto_url", null)}>Quitar foto</button>}
+          </div>
+        </div>
+      </div>
       <div className="admin-form">
         <label className="block text-sm">Nombre<input className={input} value={r.nombre} onChange={e => set("nombre", e.target.value)} /></label>
         <label className="block text-sm">Emoji (si no hay foto)<input className={input} value={r.emoji} onChange={e => set("emoji", e.target.value)} /></label>
@@ -170,17 +180,6 @@ function Editor({ kind, row, onDone }: { kind: Kind; row: Row; onDone: () => voi
         </>}
         {kind === "products" && <label className="block text-sm sm:col-span-2">Palabras para el buscador<input className={input} placeholder="fruta verano" value={r.tags} onChange={e => set("tags", e.target.value)} /></label>}
         <label className="block text-sm">Posición en la lista<input className={input} type="number" min={0} value={r.orden} onChange={e => setR(x => ({ ...x, orden: Number(e.target.value) || 0 }))} /></label>
-      </div>
-      <div className="space-y-2">
-        <p className="text-sm">{kind === "products" ? "Foto del producto" : "Foto de la oferta"}</p>
-        <div className="flex flex-wrap items-center gap-3">
-          {r.foto_url
-            ? <img src={r.foto_url} alt="" className="h-24 w-24 rounded-lg object-cover" />
-            : <span className="flex h-24 w-24 items-center justify-center rounded-lg border border-dashed border-border text-4xl" aria-hidden="true">{r.emoji || "🍎"}</span>}
-          <PhotoButton label="Subir foto" text={r.foto_url ? "📷 Cambiar foto" : "📷 Subir foto"} busy={uploading} onPick={onFile} />
-          {r.foto_url && <button className="btn alt" onClick={() => set("foto_url", null)}>Quitar foto</button>}
-        </div>
-        <p className="text-sm text-muted-foreground">Elige una foto del móvil o del ordenador. Si no pones foto, se verá el emoji.</p>
       </div>
       {err && <p role="alert" className="text-destructive text-sm">{err}</p>}
       <div className="flex gap-2">
