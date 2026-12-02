@@ -34,3 +34,5 @@ use the editor.
 - The shop page reproduces the user's uploaded HTML verbatim: its original CSS classes live in src/styles.css and the page uses them directly, so the design matches the upload exactly.
 - The cart is remembered on the device only (localStorage, keyed by product id, as the uploaded page does); WhatsApp is the external order handoff, not an in-app order storage service.
 - The chat assistant answers from a pure rule function in the shop module, so its replies use the same catalog and prices as the page.
+
+- Never use the Tailwind `grid` class: the uploaded page CSS defines an unlayered `.grid` (product grid) that overrides Tailwind grid-cols utilities; use flex or a dedicated class in src/styles.css.

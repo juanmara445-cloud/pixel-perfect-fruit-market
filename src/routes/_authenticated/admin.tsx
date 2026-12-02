@@ -95,13 +95,13 @@ function AdminPage() {
           {catalog.isPending ? <p>Cargando…</p> : (
             <ul className="space-y-3">
               {list.map((it, idx) => (
-                <li key={it.id} className="grid grid-cols-[56px_minmax(0,1fr)] sm:grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-border bg-card p-3">
-                  {it.foto ? <img src={it.foto} alt="" className="h-14 w-14 rounded-lg object-cover" /> : <span className="text-4xl text-center" aria-hidden="true">{it.e}</span>}
-                  <div className="min-w-0">
+                <li key={it.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card p-3">
+                  {it.foto ? <img src={it.foto} alt="" className="h-14 w-14 shrink-0 rounded-lg object-cover" /> : <span className="w-14 shrink-0 text-4xl text-center" aria-hidden="true">{it.e}</span>}
+                  <div className="min-w-0 flex-1 basis-40">
                     <p className="font-semibold truncate">{it.nombre}</p>
                     <p className="text-sm text-price">{priceLabel(it.precio, it.unidad)}{"antes" in it && it.antes != null ? ` (antes ${priceLabel(it.antes, it.unidad)})` : ""}</p>
                   </div>
-                  <div className="col-span-2 sm:col-span-1 flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <PhotoButton label={`Subir foto de ${it.nombre}`} text={it.foto ? "📷 Cambiar foto" : "📷 Subir foto"} busy={uploading === it.id} onPick={f => quickPhoto(it.id, f)} />
                     <button className="btn alt" onClick={() => setEditing({
                       id: it.id, emoji: it.e, nombre: it.nombre, descripcion: it.desc, precio: String(it.precio).replace(".", ","),
@@ -154,7 +154,7 @@ function Editor({ kind, row, onDone }: { kind: Kind; row: Row; onDone: () => voi
   return (
     <div className="rounded-2xl border border-border bg-card p-5 space-y-4">
       <h2 className="font-display text-2xl">{r.id ? "Editar" : "Nuevo"} {kind === "products" ? "producto" : "oferta"}</h2>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="admin-form">
         <label className="block text-sm">Nombre<input className={input} value={r.nombre} onChange={e => set("nombre", e.target.value)} /></label>
         <label className="block text-sm">Emoji (si no hay foto)<input className={input} value={r.emoji} onChange={e => set("emoji", e.target.value)} /></label>
         <label className="block text-sm sm:col-span-2">Descripción<input className={input} value={r.descripcion} onChange={e => set("descripcion", e.target.value)} /></label>
@@ -176,7 +176,7 @@ function Editor({ kind, row, onDone }: { kind: Kind; row: Row; onDone: () => voi
         <div className="flex flex-wrap items-center gap-3">
           {r.foto_url
             ? <img src={r.foto_url} alt="" className="h-24 w-24 rounded-lg object-cover" />
-            : <span className="grid h-24 w-24 place-items-center rounded-lg border border-dashed border-border text-4xl" aria-hidden="true">{r.emoji || "🍎"}</span>}
+            : <span className="flex h-24 w-24 items-center justify-center rounded-lg border border-dashed border-border text-4xl" aria-hidden="true">{r.emoji || "🍎"}</span>}
           <PhotoButton label="Subir foto" text={r.foto_url ? "📷 Cambiar foto" : "📷 Subir foto"} busy={uploading} onPick={onFile} />
           {r.foto_url && <button className="btn alt" onClick={() => set("foto_url", null)}>Quitar foto</button>}
         </div>

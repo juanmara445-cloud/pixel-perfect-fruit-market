@@ -199,3 +199,6 @@ body:has(#bar:not([hidden])) .chat-fab{bottom:calc(84px + env(safe-area-inset-bo
 .cta .btn,.cta .btn.hot,.cta .btn.alt{background:var(--leaf);color:var(--on-leaf);border:2px solid var(--leaf);transition:background .15s,color .15s,transform .15s}
 .cta .btn:hover,.cta .btn:focus-visible,.cta .btn.hot:hover,.cta .btn.alt:hover{background:var(--surface);color:var(--leaf);border-color:var(--leaf);transform:translateY(-2px)}
 .cta .btn:active{transform:translateY(1px)}
+/* Panel del dueño: formulario en dos columnas (la clase .grid de la tienda ya está ocupada) */
+.admin-form{display:grid;gap:16px}
+@media (min-width:640px){.admin-form{grid-template-columns:1fr 1fr}}
