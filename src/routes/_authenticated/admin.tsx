@@ -14,6 +14,17 @@ type Kind = "products" | "offers";
 type Row = { id?: string; emoji: string; nombre: string; descripcion: string; precio: string; antes: string; unidad: string; etiqueta: string; tags: string; foto_url: string | null; orden: number };
 const input = "mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-base";
 
+/* Botón grande para elegir una foto del móvil o del ordenador. */
+function PhotoButton({ label, text, busy, onPick }: { label: string; text: string; busy: boolean; onPick: (f: File) => void }) {
+  return (
+    <label className={`btn hot cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring ${busy ? "opacity-60 pointer-events-none" : ""}`}>
+      {busy ? "Subiendo…" : text}
+      <input className="sr-only" type="file" accept="image/*" aria-label={label} disabled={busy}
+        onChange={e => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onPick(f); }} />
+    </label>
+  );
+}
+
 function AdminPage() {
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -25,6 +36,7 @@ function AdminPage() {
   const catalog = useQuery({ queryKey: ["catalog"], queryFn: fetchCatalog });
   const [tab, setTab] = useState<Kind>("products");
   const [editing, setEditing] = useState<Row | null>(null);
+  const [uploading, setUploading] = useState<string | null>(null);
 
   async function signOut() {
     await qc.cancelQueries(); qc.clear();
@@ -52,6 +64,17 @@ function AdminPage() {
     qc.invalidateQueries({ queryKey: ["catalog"] });
   }
 
+  async function quickPhoto(id: string, f: File) {
+    setUploading(id);
+    try {
+      const url = await uploadPhoto(f);
+      const { error } = await supabase.from(tab).update({ foto_url: url }).eq("id", id);
+      if (error) throw error;
+      await qc.invalidateQueries({ queryKey: ["catalog"] });
+    } catch { alert("No se pudo subir la foto. Tiene que ser una imagen de 10 MB como máximo."); }
+    setUploading(null);
+  }
+
   return (
     <div className="max-w-4xl mx-auto px-4 py-6 space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -72,13 +95,14 @@ function AdminPage() {
           {catalog.isPending ? <p>Cargando…</p> : (
             <ul className="space-y-3">
               {list.map((it, idx) => (
-                <li key={it.id} className="grid grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-border bg-card p-3">
+                <li key={it.id} className="grid grid-cols-[56px_minmax(0,1fr)] sm:grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-border bg-card p-3">
                   {it.foto ? <img src={it.foto} alt="" className="h-14 w-14 rounded-lg object-cover" /> : <span className="text-4xl text-center" aria-hidden="true">{it.e}</span>}
                   <div className="min-w-0">
                     <p className="font-semibold truncate">{it.nombre}</p>
                     <p className="text-sm text-price">{priceLabel(it.precio, it.unidad)}{"antes" in it && it.antes != null ? ` (antes ${priceLabel(it.antes, it.unidad)})` : ""}</p>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="col-span-2 sm:col-span-1 flex flex-wrap gap-2">
+                    <PhotoButton label={`Subir foto de ${it.nombre}`} text={it.foto ? "📷 Cambiar foto" : "📷 Subir foto"} busy={uploading === it.id} onPick={f => quickPhoto(it.id, f)} />
                     <button className="btn alt" onClick={() => setEditing({
                       id: it.id, emoji: it.e, nombre: it.nombre, descripcion: it.desc, precio: String(it.precio).replace(".", ","),
                       antes: "antes" in it && it.antes != null ? String(it.antes).replace(".", ",") : "", unidad: it.unidad,
@@ -104,11 +128,11 @@ function Editor({ kind, row, onDone }: { kind: Kind; row: Row; onDone: () => voi
   const [err, setErr] = useState("");
   const set = (k: keyof Row, v: string | null) => setR(x => ({ ...x, [k]: v }));
 
-  async function onFile(f: File | undefined) {
-    if (!f) return;
-    setBusy(true); setErr("");
-    try { set("foto_url", await uploadPhoto(f)); } catch { setErr("No se pudo subir la foto (máximo 10 MB)."); }
-    setBusy(false);
+  const [uploading, setUploading] = useState(false);
+  async function onFile(f: File) {
+    setUploading(true); setErr("");
+    try { set("foto_url", await uploadPhoto(f)); } catch { setErr("No se pudo subir la foto. Tiene que ser una imagen de 10 MB como máximo."); }
+    setUploading(false);
   }
 
   async function save() {
@@ -148,13 +172,19 @@ function Editor({ kind, row, onDone }: { kind: Kind; row: Row; onDone: () => voi
         <label className="block text-sm">Posición en la lista<input className={input} type="number" min={0} value={r.orden} onChange={e => setR(x => ({ ...x, orden: Number(e.target.value) || 0 }))} /></label>
       </div>
       <div className="space-y-2">
-        <p className="text-sm">Foto</p>
-        {r.foto_url && <div className="flex items-center gap-3"><img src={r.foto_url} alt="" className="h-24 w-24 rounded-lg object-cover" /><button className="btn alt" onClick={() => set("foto_url", null)}>Quitar foto</button></div>}
-        <input type="file" accept="image/*" aria-label="Subir foto" onChange={e => onFile(e.target.files?.[0])} />
+        <p className="text-sm">{kind === "products" ? "Foto del producto" : "Foto de la oferta"}</p>
+        <div className="flex flex-wrap items-center gap-3">
+          {r.foto_url
+            ? <img src={r.foto_url} alt="" className="h-24 w-24 rounded-lg object-cover" />
+            : <span className="grid h-24 w-24 place-items-center rounded-lg border border-dashed border-border text-4xl" aria-hidden="true">{r.emoji || "🍎"}</span>}
+          <PhotoButton label="Subir foto" text={r.foto_url ? "📷 Cambiar foto" : "📷 Subir foto"} busy={uploading} onPick={onFile} />
+          {r.foto_url && <button className="btn alt" onClick={() => set("foto_url", null)}>Quitar foto</button>}
+        </div>
+        <p className="text-sm text-muted-foreground">Elige una foto del móvil o del ordenador. Si no pones foto, se verá el emoji.</p>
       </div>
       {err && <p role="alert" className="text-destructive text-sm">{err}</p>}
       <div className="flex gap-2">
-        <button className="btn" disabled={busy} onClick={save}>{busy ? "Guardando…" : "Guardar"}</button>
+        <button className="btn" disabled={busy || uploading} onClick={save}>{busy ? "Guardando…" : "Guardar"}</button>
         <button className="btn alt" disabled={busy} onClick={onDone}>Cancelar</button>
       </div>
     </div>
