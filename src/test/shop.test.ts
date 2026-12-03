@@ -52,7 +52,7 @@ describe("Shop rules", () => {
   });
 });
 
-import { landingFor } from "@/lib/roles";
+import { landingFor, newPasswordError } from "@/lib/roles";
 
 describe("a dónde va cada cuenta al iniciar sesión", () => {
   it("el administrador va a su panel", () => {
@@ -61,5 +61,15 @@ describe("a dónde va cada cuenta al iniciar sesión", () => {
   it("el cliente solo ve la tienda", () => {
     expect(landingFor({ email: "cliente@ejemplo.com", admin: false })).toBe("/");
     expect(landingFor(null)).toBe("/");
+  });
+});
+
+describe("contraseña nueva", () => {
+  it("exige al menos 6 caracteres", () => {
+    expect(newPasswordError("12345", "12345")).toBe("La contraseña debe tener al menos 6 caracteres.");
+  });
+  it("exige escribirla igual las dos veces", () => {
+    expect(newPasswordError("fruta123", "fruta124")).toBe("Las dos contraseñas no coinciden.");
+    expect(newPasswordError("fruta123", "fruta123")).toBeNull();
   });
 });
