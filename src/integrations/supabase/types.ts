@@ -28,6 +28,7 @@ export type Database = {
           precio: number
           unidad: string
         }
+        ComputedFields: never
         Insert: {
           antes?: number | null
           created_at?: string
@@ -69,6 +70,7 @@ export type Database = {
           tags: string
           unidad: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           descripcion?: string
@@ -95,12 +97,32 @@ export type Database = {
         }
         Relationships: []
       }
+      shop_settings: {
+        Row: {
+          id: boolean
+          reply_template: string
+          whatsapp_number: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: boolean
+          reply_template: string
+          whatsapp_number: string
+        }
+        Update: {
+          id?: boolean
+          reply_template?: string
+          whatsapp_number?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]

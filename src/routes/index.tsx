@@ -1,13 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import logoAsset from "@/assets/logo-frutas-de-mi-pueblo.webp.asset.json";
 import {
   business, CART_KEY, cartFromSaved, cartToSaved, cartTotal, chatReply, changeQuantity, mapsUrl, formatMoney, formatQuantity, matches, openingStatus, orderMessage,
-  phoneDisplay, priceLabel, searchWords, validEmail, validateOrder, whatsapp, type Cart, type ChatReply, type Field, type OrderForm,
+  phoneDisplay, priceLabel, searchWords, validEmail, validateOrder, whatsapp as whatsappLink, type Cart, type ChatReply, type Field, type OrderForm,
 } from "@/lib/shop";
 import { fetchCatalog } from "@/lib/catalog";
 import { accountQuery, signOutAccount } from "@/lib/account";
+import { getShopSettings } from "@/lib/shop-settings.functions";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
@@ -16,8 +17,14 @@ export const Route = createFileRoute("/")({
     { property: "og:title", content: "Frutas de mi pueblo · Frutería" },
     { property: "og:description", content: "Productos de temporada, ofertas del día y pedidos por WhatsApp en tu frutería de pueblo." },
     { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
   ] }),
-  loader: () => fetchCatalog(),
+  loader: async ({ context }) => {
+    const [catalog] = await Promise.all([fetchCatalog(), context.queryClient.ensureQueryData({ queryKey: ["shop-settings"], queryFn: () => getShopSettings() })]);
+    return catalog;
+  },
+  errorComponent: () => <p className="p-8">No se pudo cargar la tienda. Recarga la página para intentarlo de nuevo.</p>,
+  notFoundComponent: () => <p className="p-8">Página no encontrada.</p>,
   component: Index,
 });
 
@@ -29,7 +36,6 @@ const redesIconos = {
   x: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l11.733 16H20L8.267 4z" /><path d="M4 20l6.768-6.768m2.46-2.46L20 4" /></svg>,
 };
 const emptyForm: OrderForm = { nombre: "", tipo: "", empresa: "", cif: "", entrega: "", dir: "", pago: "" };
-const contact = whatsapp("Hola, quiero hacer un pedido en " + business.nombre);
 const mapa = mapsUrl;
 const chips = ["Horario", "Ofertas de hoy", "¿Dónde estáis?", "¿Cómo hago un pedido?"];
 type Bubble = ChatReply & { rol: "yo" | "bot" };
@@ -44,6 +50,9 @@ function Qty({ n, i, q, onChange }: { n: string; i: number; q: number; onChange:
 
 function Index() {
   const { productos, ofertas } = Route.useLoaderData();
+  const { data: settings } = useSuspenseQuery({ queryKey: ["shop-settings"], queryFn: () => getShopSettings() });
+  const whatsapp = (message: string) => whatsappLink(message, settings.whatsapp_number);
+  const contact = whatsapp("Hola, quiero hacer un pedido en " + business.nombre);
   const qc = useQueryClient();
   const account = useQuery(accountQuery).data;
   const isAdmin = !!account?.admin;
@@ -123,7 +132,7 @@ function Index() {
         if (r.ok) { const j = (await r.json()) as { respuesta?: unknown } | null; if (j?.respuesta) return { texto: String(j.respuesta) }; }
       } catch { /* respuestas automáticas */ }
     }
-    return chatReply(t, statusText, productos, ofertas);
+    return chatReply(t, statusText, productos, ofertas, settings.whatsapp_number);
   }
   async function sendChat(text: string) {
     const t = text.trim();

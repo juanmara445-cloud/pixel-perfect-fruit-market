@@ -15,6 +15,13 @@
       "when": 1796042579758,
       "tag": "0001_product_photos_admin_read",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796571365584,
+      "tag": "0002_shop_whatsapp_settings",
+      "breakpoints": true
     }
   ]
 }

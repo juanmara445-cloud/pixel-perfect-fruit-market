@@ -68,8 +68,8 @@ export function openingStatus(date: Date) {
   const h = date.getHours() + date.getMinutes() / 60;
   return { open: h >= opens && h < closing, closing };
 }
-export function whatsapp(message: string) {
-  return "https://wa.me/" + business.prefijoWhatsApp + business.telefono + "?text=" + encodeURIComponent(message);
+export function whatsapp(message: string, number: string = business.prefijoWhatsApp + business.telefono) {
+  return "https://wa.me/" + number + "?text=" + encodeURIComponent(message);
 }
 
 /* Buscador */
@@ -83,9 +83,9 @@ export function matches(words: string[], item: { nombre: string; desc: string; t
 /* Asistente: respuestas automáticas */
 export const mapsUrl = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(business.nombre + ", " + business.direccion);
 export type ChatReply = { texto: string; enlace?: { href: string; texto: string } };
-export function chatReply(t: string, statusText: string, products: CatalogProduct[] = defaultProducts, offers: CatalogOffer[] = defaultOffers): ChatReply {
+export function chatReply(t: string, statusText: string, products: CatalogProduct[] = defaultProducts, offers: CatalogOffer[] = defaultOffers, whatsappNumber: string = business.prefijoWhatsApp + business.telefono): ChatReply {
   const n = norm(t), tiene = (...p: string[]) => p.some(x => n.includes(x));
-  const wa2 = { href: whatsapp("Hola, tengo una pregunta: " + t), texto: "Preguntar por WhatsApp" };
+  const wa2 = { href: whatsapp("Hola, tengo una pregunta: " + t, whatsappNumber), texto: "Preguntar por WhatsApp" };
   if (tiene("hola", "buenas", "buenos dias")) return { texto: "¡Hola! ¿En qué te ayudo? Puedo decirte el horario, las ofertas, los precios o cómo hacer un pedido." };
   if (tiene("horario", "hora", "abris", "abierto", "cerr", "abre")) return { texto: business.horario.map(x => x.dias + ": " + x.texto).join(". ") + ". " + statusText + "." };
   if (tiene("donde", "direccion", "ubicacion", "llegar", "calle")) return { texto: "Estamos en " + business.direccion + ".", enlace: { href: mapsUrl, texto: "Cómo llegar" } };

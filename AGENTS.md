@@ -36,3 +36,5 @@ use the editor.
 - The chat assistant answers from a pure rule function in the shop module, so its replies use the same catalog and prices as the page.
 
 - Never use the Tailwind `grid` class: the uploaded page CSS defines an unlayered `.grid` (product grid) that overrides Tailwind grid-cols utilities; use flex or a dedicated class in src/styles.css.
+- Store WhatsApp destination and reply text in shop_settings; validate admin writes in an authenticated server function and RLS, and pass the saved destination into every WhatsApp link so links cannot drift.
+- Keep automatic replies disabled until the WhatsApp connector and durable signed receiver are implemented and verified; a saved template does not mean any message was sent.

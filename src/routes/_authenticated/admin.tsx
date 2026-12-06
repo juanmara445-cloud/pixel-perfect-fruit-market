@@ -1,13 +1,14 @@
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchCatalog, uploadPhoto } from "@/lib/catalog";
 import { priceLabel } from "@/lib/shop";
 import { accountQuery, signOutAccount } from "@/lib/account";
+import { WhatsAppSettingsPanel } from "@/lib/whatsapp-settings-panel";
 
 export const Route = createFileRoute("/_authenticated/admin")({
-  head: () => ({ meta: [{ title: "Panel · Frutas de mi pueblo" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Panel · Frutas de mi pueblo" }, { name: "description", content: "Gestiona productos, ofertas y WhatsApp de tu tienda." }, { property: "og:title", content: "Panel · Frutas de mi pueblo" }, { property: "og:description", content: "Gestiona productos, ofertas y WhatsApp de tu tienda." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
   /* Solo el administrador entra al panel: un cliente con sesión vuelve a la tienda. */
   beforeLoad: async ({ context }) => {
     const account = await context.queryClient.fetchQuery(accountQuery);
@@ -78,6 +79,7 @@ function AdminPage() {
         </div>
         <div className="flex flex-wrap gap-2"><Link to="/" className="btn">👁 Ver como cliente</Link><button className="btn alt" onClick={signOut}>Cerrar sesión</button></div>
       </header>
+      <Suspense fallback={<p>Cargando configuración de WhatsApp…</p>}><WhatsAppSettingsPanel /></Suspense>
       <div className="flex gap-2" role="tablist">
         {(["products", "offers"] as Kind[]).map(k => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "btn" : "btn alt"} onClick={() => { setTab(k); setEditing(null); }}>
