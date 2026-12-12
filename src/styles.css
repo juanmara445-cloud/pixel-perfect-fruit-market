@@ -222,3 +222,12 @@ html.con-admin header{top:calc(46px + env(safe-area-inset-top,0px))}
 html.con-admin{scroll-padding-top:calc(124px + env(safe-area-inset-top,0px))}
 /* Panel: recuadro de la foto, lo primero del formulario */
 .photo-box{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:16px;border:2px dashed var(--orange);border-radius:16px}
+
+/* Visor de fotos de producto: icono para ampliar y capa a pantalla completa */
+.foto-btn{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in;position:relative;font:inherit;text-align:left}
+.foto-clip{position:absolute;right:8px;bottom:8px;width:32px;height:32px;border-radius:50%;background:var(--surface);color:var(--ink);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.25);pointer-events:none}
+.foto-ov{position:fixed;inset:0;z-index:45;background:rgba(10,15,8,.88);display:flex;align-items:center;justify-content:center;padding:20px}
+.foto-view{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;max-width:min(94vw,960px)}
+.foto-view img{max-width:100%;max-height:74dvh;object-fit:contain;border-radius:14px;background:var(--surface)}
+.foto-name{color:#fff;margin:0;font-weight:600}
+.foto-close{position:absolute;top:-10px;right:-10px;width:40px;height:40px;border-radius:50%;border:0;background:var(--surface);color:var(--ink);font-size:1.2rem;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35)}

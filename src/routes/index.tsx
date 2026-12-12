@@ -48,6 +48,13 @@ function Qty({ n, i, q, onChange }: { n: string; i: number; q: number; onChange:
   </>;
 }
 
+function FotoBoton({ src, alt, onOpen }: { src: string; alt: string; onOpen: (f: { src: string; alt: string }) => void }) {
+  return <button type="button" className="foto-btn" aria-label={`Ver ${alt} en pantalla completa`} onClick={() => onOpen({ src, alt })}>
+    <img className="foto" src={src} alt={alt} loading="lazy" />
+    <span className="foto-clip" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg></span>
+  </button>;
+}
+
 function Index() {
   const { productos, ofertas } = Route.useLoaderData();
   const { data: settings } = useSuspenseQuery({ queryKey: ["shop-settings"], queryFn: () => getShopSettings() });
@@ -74,6 +81,7 @@ function Index() {
   const cartRef = useRef<HTMLDivElement>(null);
   const [cartReady, setCartReady] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
+  const [fotoView, setFotoView] = useState<{ src: string; alt: string } | null>(null);
   const [bubbles, setBubbles] = useState<Bubble[]>([]);
   const [chatIn, setChatIn] = useState("");
   const logRef = useRef<HTMLDivElement>(null);
@@ -83,7 +91,7 @@ function Index() {
   useEffect(() => {
     setNow(new Date());
     const t = setInterval(() => setNow(new Date()), 60000);
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setCartOpen(false); setMenuOpen(false); setChatOpen(false); setAccOpen(false); } };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setCartOpen(false); setMenuOpen(false); setChatOpen(false); setAccOpen(false); setFotoView(null); } };
     const onClick = (e: globalThis.MouseEvent) => { if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false); if (!accRef.current?.contains(e.target as Node)) setAccOpen(false); };
     document.addEventListener("keydown", onKey);
     document.addEventListener("click", onClick);
@@ -243,7 +251,7 @@ function Index() {
           <h2>Ofertas del día</h2>
           <p className="sub">Válidas solo hoy, <span>{now?.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" }) ?? ""}</span>, o hasta fin de existencias.</p>
           <div className="grid">{ofertas.map((o, i) => <article className="prod" key={o.id} hidden={!offerHits[i]}>
-            <span className="tag">{o.etiqueta}</span>{o.foto ? <img className="foto" src={o.foto} alt={o.nombre} loading="lazy" /> : <div className="e" aria-hidden="true">{o.e}</div>}<h3>{o.nombre}</h3><p>{o.desc}</p>
+            <span className="tag">{o.etiqueta}</span>{o.foto ? <FotoBoton src={o.foto} alt={o.nombre} onOpen={setFotoView} /> : <div className="e" aria-hidden="true">{o.e}</div>}<h3>{o.nombre}</h3><p>{o.desc}</p>
             <span className="price">{priceLabel(o.precio, o.unidad)} {o.antes != null && <s className="old">{priceLabel(o.antes, o.unidad)}</s>}</span>
             <div className="qty"><a className="btn" href={whatsapp("Hola, quiero aprovechar la oferta de hoy: " + o.nombre + " (" + priceLabel(o.precio, o.unidad) + ") en " + business.nombre)} target="_blank" rel="noopener">Pedir esta oferta</a></div>
           </article>)}</div>
@@ -253,7 +261,7 @@ function Index() {
           <h2>Productos de temporada</h2>
           <p className="sub">Precios orientativos por kilo. Pregúntanos por la disponibilidad del día.</p>
           <div className="grid">{productos.map((p, i) => <article className={`prod${(cart[i] ?? 0) > 0 ? " sel" : ""}`} key={p.id} hidden={!prodHits[i]}>
-            {p.foto ? <img className="foto" src={p.foto} alt={p.nombre} loading="lazy" /> : <div className="e" aria-hidden="true">{p.e}</div>}<h3>{p.nombre}</h3><p>{p.desc}</p><span className="price">{priceLabel(p.precio, p.unidad)}</span>
+            {p.foto ? <FotoBoton src={p.foto} alt={p.nombre} onOpen={setFotoView} /> : <div className="e" aria-hidden="true">{p.e}</div>}<h3>{p.nombre}</h3><p>{p.desc}</p><span className="price">{priceLabel(p.precio, p.unidad)}</span>
             <div className="qty"><Qty n={p.nombre} i={i} q={cart[i] ?? 0} onChange={update} /></div>
           </article>)}</div>
           <p className="sub" hidden={!noResults}>No encontramos ese producto. <a href={whatsapp("Hola, ¿tenéis " + query.trim() + "?")} target="_blank" rel="noopener">Pregúntanos por WhatsApp</a>, quizá lo tengamos.</p>
@@ -343,5 +351,12 @@ function Index() {
       <div className="chips">{bubbles.length > 0 && chips.map(x => <button type="button" className="chip" key={x} onClick={() => sendChat(x)}>{x}</button>)}</div>
       <form className="chat-form" onSubmit={e => { e.preventDefault(); const v = chatIn; setChatIn(""); void sendChat(v); }}><label className="sr" htmlFor="chat-in">Escribe tu pregunta</label><input id="chat-in" type="text" autoComplete="off" placeholder="Escribe tu pregunta…" ref={chatInRef} value={chatIn} onChange={e => setChatIn(e.target.value)} /><button type="submit" className="btn">Enviar</button></form>
     </div>
+    {fotoView && <div className="foto-ov" onClick={e => { if (e.target === e.currentTarget) setFotoView(null); }}>
+      <div className="foto-view" role="dialog" aria-modal="true" aria-label={`Foto de ${fotoView.alt}`}>
+        <img src={fotoView.src} alt={fotoView.alt} />
+        <p className="foto-name">{fotoView.alt}</p>
+        <button type="button" className="foto-close" aria-label="Cerrar foto" onClick={() => setFotoView(null)}>✕</button>
+      </div>
+    </div>}
   </>;
 }
