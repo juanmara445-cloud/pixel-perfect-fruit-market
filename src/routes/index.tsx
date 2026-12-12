@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
-import logoAsset from "@/assets/logo-frutas-de-mi-pueblo.webp.asset.json";
 import {
   business, CART_KEY, cartFromSaved, cartToSaved, cartTotal, chatReply, changeQuantity, mapsUrl, formatMoney, formatQuantity, matches, openingStatus, orderMessage,
   phoneDisplay, priceLabel, searchWords, validEmail, validateOrder, whatsapp as whatsappLink, type Cart, type ChatReply, type Field, type OrderForm,
@@ -244,7 +243,7 @@ function Index() {
               <a className="btn alt" href="#productos">Ver productos</a>
             </div>
           </div>
-          <div className="logo-card"><img src={logoAsset.url} width={1200} height={800} alt="Logotipo de Frutas de mi pueblo: fruta fresca, una ermita y un cartel de madera" /></div>
+          <div className="logo-card"><img src="/logo-frutas-de-mi-pueblo.webp" width={1200} height={800} alt="Logotipo de Frutas de mi pueblo: fruta fresca, una ermita y un cartel de madera" /></div>
         </div>
 
         <section id="ofertas" hidden={searching && !offerHits.some(Boolean)}>
