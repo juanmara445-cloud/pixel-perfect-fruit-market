@@ -20,8 +20,27 @@ export async function fetchCatalog(): Promise<{ productos: CatalogProduct[]; ofe
   }
 }
 
+/* Las fotos de móvil pueden superar el límite del bucket: se reducen a 1600 px y JPEG antes de subir. */
+async function toUploadable(file: File): Promise<File> {
+  if (!file.type.startsWith("image/") || file.size <= 4 * 1024 * 1024) return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    if (scale === 1) { bmp.close(); return file; }
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bmp.width * scale);
+    canvas.height = Math.round(bmp.height * scale);
+    canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    bmp.close();
+    const blob = await new Promise<Blob | null>(res => canvas.toBlob(res, "image/jpeg", 0.85));
+    if (!blob) return file;
+    return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
+  } catch { return file; }
+}
+
 /* Sube una foto (bucket privado) y devuelve un enlace firmado de larga duración para mostrarla en la tienda. */
 export async function uploadPhoto(file: File): Promise<string> {
+  file = await toUploadable(file);
   const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
   const path = `${crypto.randomUUID()}.${ext}`;
   const up = await supabase.storage.from(PHOTO_BUCKET).upload(path, file, { contentType: file.type, upsert: false });

@@ -1,6 +1,6 @@
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Suspense, useState } from "react";
+import { Suspense, useState, type ChangeEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchCatalog, uploadPhoto } from "@/lib/catalog";
 import { priceLabel } from "@/lib/shop";
@@ -21,15 +21,20 @@ type Kind = "products" | "offers";
 type Row = { id?: string; emoji: string; nombre: string; descripcion: string; precio: string; antes: string; unidad: string; etiqueta: string; tags: string; foto_url: string | null; orden: number };
 const input = "mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-base";
 
-/* Botón grande para elegir una foto del móvil o del ordenador. */
+/* Botones para elegir una foto de la galería o hacerla con la cámara del móvil. */
 function PhotoButton({ label, text, busy, onPick }: { label: string; text: string; busy: boolean; onPick: (f: File) => void }) {
-  return (
-    <label className={`btn hot cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring ${busy ? "opacity-60 pointer-events-none" : ""}`}>
+  const onChange = (e: ChangeEvent<HTMLInputElement>) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onPick(f); };
+  const cls = `btn hot cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring ${busy ? "opacity-60 pointer-events-none" : ""}`;
+  return (<>
+    <label className={cls}>
       {busy ? "Subiendo…" : text}
-      <input className="sr-only" type="file" accept="image/*" aria-label={label} disabled={busy}
-        onChange={e => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onPick(f); }} />
+      <input className="sr-only" type="file" accept="image/*" aria-label={label} disabled={busy} onChange={onChange} />
     </label>
-  );
+    <label className={`${cls} solo-movil`}>
+      {busy ? "Subiendo…" : "📸 Hacer foto"}
+      <input className="sr-only" type="file" accept="image/*" capture="environment" aria-label={`${label} con la cámara`} disabled={busy} onChange={onChange} />
+    </label>
+  </>);
 }
 
 function AdminPage() {
