@@ -243,7 +243,7 @@ function Index() {
               <a className="btn alt" href="#productos">Ver productos</a>
             </div>
           </div>
-          <div className="logo-card"><img src="/logo-frutas-de-mi-pueblo.webp" width={1200} height={800} alt="Logotipo de Frutas de mi pueblo: fruta fresca, una ermita y un cartel de madera" /></div>
+          <div className="logo-card"><img src="/logo-frutas-de-mi-pueblo.webp" width={1430} height={913} alt="Logotipo de Frutas de mi pueblo" /></div>
         </div>
 
         <section id="ofertas" hidden={searching && !offerHits.some(Boolean)}>
