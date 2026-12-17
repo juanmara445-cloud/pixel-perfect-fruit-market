@@ -236,3 +236,27 @@ html.con-admin{scroll-padding-top:calc(124px + env(safe-area-inset-top,0px))}
 /* Take-photo button: touch devices only */
 .solo-movil{display:none}
 @media (pointer:coarse){.solo-movil{display:inline-block}}
+
+/* ===== Acabado profesional ===== */
+.btn{transition:background .15s,color .15s,border-color .15s,transform .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{transform:translateY(1px)}
+.prod{transition:transform .18s,box-shadow .18s,border-color .18s}
+.prod:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(30,43,26,.10);border-color:var(--leaf)}
+.prod .foto{transition:transform .25s ease}
+.prod .foto-btn:hover .foto,.prod .foto-btn:focus-visible .foto{transform:scale(1.04)}
+.prod.sel{border-color:var(--leaf);box-shadow:0 0 0 2px var(--leaf)}
+.card{transition:box-shadow .18s ease}
+.card:hover{box-shadow:0 8px 22px rgba(30,43,26,.08)}
+section{scroll-margin-top:calc(78px + env(safe-area-inset-top,0px))}
+/* Línea de total dentro del carrito */
+.linea-total{font-weight:600;color:var(--plum);white-space:nowrap}
+/* Footer con datos del negocio */
+footer{padding:36px 0 44px}
+.foot-grid{display:grid;gap:20px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+@media (min-width:640px){.foot-grid{grid-template-columns:1.4fr 1fr 1fr}}
+.foot-grid h3{font-size:1.05rem;margin-bottom:8px}
+.foot-grid p{margin:4px 0;font-size:.95rem}
+.foot-grid a{color:var(--leaf);font-weight:600}
+.foot-copy{padding-top:16px;margin:0;font-size:.85rem}
+.foot-top{display:inline-block;margin-bottom:10px;font-weight:600;color:var(--leaf)}

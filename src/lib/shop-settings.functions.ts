@@ -2,11 +2,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
-import { settingsSchema } from "./shop-settings";
+import { defaultSettings, settingsSchema } from "./shop-settings";
 
 export const getShopSettings = createServerFn({ method: "GET" }).handler(async () => {
-  const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
-  const db = createClient<Database>(process.env["SUPABASE_URL"]!, key, {
+  const url = process.env["SUPABASE_URL"], key = process.env["SUPABASE_PUBLISHABLE_KEY"];
+  if (!url || !key) return defaultSettings;
+  const db = createClient<Database>(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { fetch: (input, init) => {
       const headers = new Headers(init?.headers);
@@ -16,7 +17,10 @@ export const getShopSettings = createServerFn({ method: "GET" }).handler(async (
     } },
   });
   const { data, error } = await db.from("shop_settings").select("whatsapp_number,reply_template").eq("id", true).single();
-  if (error) throw new Error("No se pudo cargar el número de pedidos. Inténtalo de nuevo.");
+  if (error) {
+    console.error("No se pudieron cargar los ajustes de la tienda", error);
+    return defaultSettings;
+  }
   return data;
 });
 

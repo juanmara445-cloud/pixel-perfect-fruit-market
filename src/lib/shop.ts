@@ -28,7 +28,7 @@ export const business = {
     { e: "🍊", nombre: "Naranjas de mesa", desc: "Dulces y jugosas", precio: "1,80 €/kg", tags: "fruta cítrico zumo" },
     { e: "🍎", nombre: "Manzanas", desc: "Crujientes, de cultivo local", precio: "2,20 €/kg", tags: "fruta" },
     { e: "🍐", nombre: "Peras", desc: "Maduras y en su punto", precio: "2,40 €/kg", tags: "fruta" },
-    { e: "🍌", nombre: "Plátanos", desc: "De Canarias", precio: "2,10 €/kg", tags: "fruta banana" },
+    { e: "🍌", nombre: "Plátanos", desc: "De Canarias", precio: "2,10 €/kg", tags: "fruta banana latino" },
     { e: "🍇", nombre: "Uvas", desc: "Sin pepitas", precio: "3,50 €/kg", tags: "fruta" },
     { e: "🍓", nombre: "Fresas", desc: "Recién llegadas", precio: "4,00 €/kg", tags: "fruta berries" },
     { e: "🍅", nombre: "Tomates de la huerta", desc: "Con sabor de verdad", precio: "2,90 €/kg", tags: "verdura hortaliza ensalada" },
@@ -37,7 +37,7 @@ export const business = {
     { e: "🥝", nombre: "Kiwis", desc: "Ricos en vitamina C", precio: "3,20 €/kg", tags: "fruta" },
     { e: "🍑", nombre: "Melocotones", desc: "Maduros y aromáticos", precio: "3,00 €/kg", tags: "fruta verano durazno" },
     { e: "🍒", nombre: "Cerezas", desc: "De temporada, muy dulces", precio: "7,50 €/kg", tags: "fruta verano" },
-    { e: "🥑", nombre: "Aguacates", desc: "Listos para comer", precio: "4,50 €/kg", tags: "fruta palta" },
+    { e: "🥑", nombre: "Aguacates", desc: "Listos para comer", precio: "4,50 €/kg", tags: "fruta palta latino" },
     { e: "🥔", nombre: "Patatas", desc: "Para freír, cocer o asar", precio: "1,00 €/kg", tags: "verdura hortaliza papas" },
     { e: "🧅", nombre: "Cebollas", desc: "Dulces, de la zona", precio: "1,10 €/kg", tags: "verdura hortaliza" },
     { e: "🥒", nombre: "Pepinos", desc: "Frescos para ensalada", precio: "1,90 €/kg", tags: "verdura hortaliza ensalada" },
@@ -79,6 +79,8 @@ export function matches(words: string[], item: { nombre: string; desc: string; t
   const h = norm(item.nombre + " " + item.desc + " " + (item.tags ?? ""));
   return words.every(w => h.includes(w));
 }
+/* Etiquetas del catálogo (p. ej. «latino» marca los productos de la sección Productos latinos). */
+export const hasTag = (item: { tags?: string }, tag: string) => norm(item.tags ?? "").split(/[^a-z0-9]+/).includes(tag);
 
 /* Asistente: respuestas automáticas */
 export const mapsUrl = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(business.nombre + ", " + business.direccion);

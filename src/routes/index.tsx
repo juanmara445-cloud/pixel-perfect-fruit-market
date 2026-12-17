@@ -2,8 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import {
-  business, CART_KEY, cartFromSaved, cartToSaved, cartTotal, chatReply, changeQuantity, mapsUrl, formatMoney, formatQuantity, matches, openingStatus, orderMessage,
-  phoneDisplay, priceLabel, searchWords, validEmail, validateOrder, whatsapp as whatsappLink, type Cart, type ChatReply, type Field, type OrderForm,
+  business, CART_KEY, cartFromSaved, cartToSaved, cartTotal, chatReply, changeQuantity, hasTag, mapsUrl, formatMoney, formatQuantity, matches, openingStatus, orderMessage,
+  phoneDisplay, priceLabel, searchWords, validEmail, validateOrder, whatsapp as whatsappLink, type Cart, type CatalogProduct, type ChatReply, type Field, type OrderForm,
 } from "@/lib/shop";
 import { fetchCatalog } from "@/lib/catalog";
 import { accountQuery, signOutAccount } from "@/lib/account";
@@ -17,6 +17,7 @@ export const Route = createFileRoute("/")({
     { property: "og:description", content: "Productos de temporada, ofertas del día y pedidos por WhatsApp en tu frutería de pueblo." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
+    { name: "theme-color", content: "#F6FAEC" },
   ] }),
   loader: async ({ context }) => {
     const [catalog] = await Promise.all([fetchCatalog(), context.queryClient.ensureQueryData({ queryKey: ["shop-settings"], queryFn: () => getShopSettings() })]);
@@ -45,6 +46,13 @@ function Qty({ n, i, q, onChange }: { n: string; i: number; q: number; onChange:
     <span className="q" aria-live="polite">{formatQuantity(q)} kg</span>
     <button type="button" aria-label={`Añadir medio kilo de ${n}`} onClick={() => onChange(i, 1)}>+</button>
   </>;
+}
+
+function ProdCard({ p, i, q, hidden, onQty, onFoto }: { p: CatalogProduct; i: number; q: number; hidden: boolean; onQty: (i: number, d: number) => void; onFoto: (f: { src: string; alt: string }) => void }) {
+  return <article className={`prod${q > 0 ? " sel" : ""}`} hidden={hidden}>
+    {p.foto ? <FotoBoton src={p.foto} alt={p.nombre} onOpen={onFoto} /> : <div className="e" aria-hidden="true">{p.e}</div>}<h3>{p.nombre}</h3><p>{p.desc}</p><span className="price">{priceLabel(p.precio, p.unidad)}</span>
+    <div className="qty"><Qty n={p.nombre} i={i} q={q} onChange={onQty} /></div>
+  </article>;
 }
 
 function FotoBoton({ src, alt, onOpen }: { src: string; alt: string; onOpen: (f: { src: string; alt: string }) => void }) {
@@ -111,6 +119,9 @@ function Index() {
   const total = formatMoney(cartTotal(cart, productos));
   const offerHits = ofertas.map(o => !searching || matches(words, o));
   const prodHits = productos.map(p => !searching || matches(words, p));
+  const latinoFlags = productos.map(p => hasTag(p, "latino"));
+  const hasLatinos = latinoFlags.some(Boolean);
+  const latinoHits = productos.map((p, i) => latinoFlags[i] && prodHits[i]);
   const noResults = searching && !offerHits.some(Boolean) && !prodHits.some(Boolean);
 
   const statusText = status ? (status.open ? `Abierto ahora · cerramos a las ${status.closing}:00` : "Cerrado ahora") : "Comprobando horario…";
@@ -207,6 +218,7 @@ function Index() {
         <nav className="menu" id="menu" aria-label="Menú principal" hidden={!menuOpen} ref={menuRef}>
           <a href="#productos" onClick={e => menuGo(e, "productos")}>De temporada</a>
           <a href="#ofertas" onClick={e => menuGo(e, "ofertas")}>Ofertas</a>
+          {hasLatinos && <a href="#latinos" onClick={e => menuGo(e, "latinos")}>Productos latinos</a>}
           <a href="#suscripcion" onClick={e => menuGo(e, "suscripcion")}>Suscripciones</a>
           {isAdmin && <Link to="/admin">Panel de la tienda</Link>}
           {account === null && <Link to="/auth">Iniciar sesión</Link>}
@@ -240,10 +252,11 @@ function Index() {
             <div className="cta">
               <a className="btn" href={contact}>Hacer un pedido</a>
               <a className="btn hot" href="#ofertas">Ofertas del día</a>
+              {hasLatinos && <a className="btn alt" href="#latinos">Productos latinos</a>}
               <a className="btn alt" href="#productos">Ver productos</a>
             </div>
           </div>
-          <div className="logo-card"><img src="/logo-frutas-de-mi-pueblo.webp" width={1430} height={913} alt="Logotipo de Frutas de mi pueblo" /></div>
+          <div className="logo-card"><img src="/logo-frutas-de-mi-pueblo.webp" width={1430} height={913} alt="Logotipo de Frutas de mi pueblo" fetchPriority="high" /></div>
         </div>
 
         <section id="ofertas" hidden={searching && !offerHits.some(Boolean)}>
@@ -259,12 +272,15 @@ function Index() {
         <section id="productos">
           <h2>Productos de temporada</h2>
           <p className="sub">Precios orientativos por kilo. Pregúntanos por la disponibilidad del día.</p>
-          <div className="grid">{productos.map((p, i) => <article className={`prod${(cart[i] ?? 0) > 0 ? " sel" : ""}`} key={p.id} hidden={!prodHits[i]}>
-            {p.foto ? <FotoBoton src={p.foto} alt={p.nombre} onOpen={setFotoView} /> : <div className="e" aria-hidden="true">{p.e}</div>}<h3>{p.nombre}</h3><p>{p.desc}</p><span className="price">{priceLabel(p.precio, p.unidad)}</span>
-            <div className="qty"><Qty n={p.nombre} i={i} q={cart[i] ?? 0} onChange={update} /></div>
-          </article>)}</div>
+          <div className="grid">{productos.map((p, i) => <ProdCard key={p.id} p={p} i={i} q={cart[i] ?? 0} hidden={!!(!prodHits[i] || latinoFlags[i])} onQty={update} onFoto={setFotoView} />)}</div>
           <p className="sub" hidden={!noResults}>No encontramos ese producto. <a href={whatsapp("Hola, ¿tenéis " + query.trim() + "?")} target="_blank" rel="noopener">Pregúntanos por WhatsApp</a>, quizá lo tengamos.</p>
         </section>
+
+        {hasLatinos && <section id="latinos" hidden={searching && !latinoHits.some(Boolean)}>
+          <h2>Productos latinos</h2>
+          <p className="sub">Sabores de casa: lo que no puede faltar en una cocina latinoamericana.</p>
+          <div className="grid">{productos.map((p, i) => <ProdCard key={p.id} p={p} i={i} q={cart[i] ?? 0} hidden={!!(!prodHits[i] || !latinoFlags[i])} onQty={update} onFoto={setFotoView} />)}</div>
+        </section>}
 
         <section id="horario">
           <h2>Horario y ubicación</h2>
@@ -311,7 +327,25 @@ function Index() {
         </section>
       </main>
 
-      <footer>© {now?.getFullYear() ?? ""} {business.nombre}. Web de demostración: productos y precios de ejemplo.</footer>
+      <footer>
+        <div className="foot-grid">
+          <div>
+            <h3>{business.nombre}</h3>
+            <p>{business.direccion}</p>
+            <p><a href={mapa} target="_blank" rel="noopener">Cómo llegar</a></p>
+          </div>
+          <div>
+            <h3>Contacto</h3>
+            <p>Teléfono: <a href={`tel:+${business.prefijoWhatsApp}${business.telefono}`}>{phoneDisplay}</a></p>
+            <p><a href={contact}>Escríbenos por WhatsApp</a></p>
+          </div>
+          <div>
+            <h3>Horario</h3>
+            {business.horario.map(h => <p key={h.dias}><strong>{h.dias}:</strong> {h.texto}</p>)}
+          </div>
+        </div>
+        <p className="foot-copy">© {now?.getFullYear() ?? ""} {business.nombre}. <a className="foot-top" href="#productos">Ver productos</a> · <a href="#horario">Horario y ubicación</a></p>
+      </footer>
     </div>
 
     <div className="bar" id="bar" hidden={items.length === 0}>
@@ -322,7 +356,7 @@ function Index() {
       <div className={`cart-panel${items.length === 0 ? " is-empty" : ""}`} role="dialog" aria-modal="true" aria-labelledby="cart-t" ref={cartRef}>
         <div className="cart-head"><h2 id="cart-t">Tu carrito</h2><button type="button" aria-label="Cerrar carrito" onClick={() => setCartOpen(false)}>✕</button></div>
         <ul className="cart-list">{items.map(({ p, i, q }) => <li key={p.id}>
-          <span>{p.e} {p.nombre}</span><span className="qty"><Qty n={p.nombre} i={i} q={q} onChange={update} /></span>
+          <span>{p.e} {p.nombre}</span><span className="linea-total">{formatMoney(q * p.precio)}</span><span className="qty"><Qty n={p.nombre} i={i} q={q} onChange={update} /></span>
           <button type="button" className="rm" aria-label={`Eliminar ${p.nombre}`} onClick={() => update(i, 0)}>🗑</button>
         </li>)}{items.length === 0 && <li className="vacio">Tu carrito está vacío. Añade productos con el botón +.</li>}</ul>
         <p className="cart-total">Total aproximado: {total}</p>

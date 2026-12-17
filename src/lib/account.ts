@@ -4,11 +4,15 @@ import type { Account } from "@/lib/roles";
 
 /* La cuenta que ha iniciado sesión y si es la del administrador (según la tabla de roles, nunca según el navegador). */
 export async function fetchAccount(): Promise<Account> {
-  const { data } = await supabase.auth.getUser();
-  const user = data.user;
-  if (!user) return null;
-  const { data: role } = await supabase.from("user_roles").select("role").eq("user_id", user.id).eq("role", "admin").maybeSingle();
-  return { email: user.email ?? "", admin: !!role };
+  try {
+    const { data } = await supabase.auth.getUser();
+    const user = data.user;
+    if (!user) return null;
+    const { data: role } = await supabase.from("user_roles").select("role").eq("user_id", user.id).eq("role", "admin").maybeSingle();
+    return { email: user.email ?? "", admin: !!role };
+  } catch {
+    return null; /* Supabase no configurado (p. ej. desarrollo local sin credenciales) */
+  }
 }
 
 export const accountQuery = queryOptions({ queryKey: ["account"], queryFn: fetchAccount });
